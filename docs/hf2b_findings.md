@@ -1,62 +1,43 @@
+# H3 · Where did the Bay Area’s job balance shift across earnings bands?
 
-# HF2b — Hypothesis 3: Earnings-Band Net Jobs
+Across the nine Bay Area counties, the high-earnings workplace surplus grew by 97,645 jobs between the 2017–2019 and 2022–2023 annual averages. Surpluses in both lower bands narrowed. San Francisco accounted for about 52% of the regional high-earnings increase.
 
-## Research Question
+## Measure and data
 
-How did the spatial balance of jobs across earnings bands change in the nine-county San Francisco Bay Area before, during, and after COVID-19?
+For each county and earnings band, subtract jobs assigned to residents’ home locations (Residence Area Characteristics, RAC) from jobs assigned to workplace locations (Workplace Area Characteristics, WAC). A positive balance means the area hosts more jobs in that band than its residents hold. Each year has equal weight within its period. Regional counts sum across all nine counties.
 
-## Data and Methods
+The U.S. Census Bureau predefines the LODES categories using fixed monthly earnings thresholds. CE01 covers $1,250 or less, CE02 covers $1,251–$3,333, and CE03 covers more than $3,333. The same dollar thresholds apply throughout 2017–2023. [Census LODES technical documentation, WAC and RAC file layouts](https://lehd.ces.census.gov/data/lodes/LODES8/LODESTechDoc8.3.pdf) · [Official California LODES files](https://lehd.ces.census.gov/data/lodes/LODES8/ca/)
 
-We use LEHD LODES Workplace Area Characteristics (WAC) and Residence Area Characteristics (RAC) data from 2017 to 2023.
+## Regional trends
 
-Net jobs are calculated as:
+![Regional net-job balances by earnings band and period, with RAC jobs encoded by circle area](../outputs/figures/hf2b_earnings_trends.png)
 
-**Net Jobs = WAC − RAC**
+**Figure 1.** Each point shows the nine-county mean annual workplace-minus-residence job balance for one earnings band in 2017–2019, 2020–2021 or 2022–2023. Circle area is proportional to the mean annual number of jobs held by residents in that band across the nine counties. The size legend uses the same scale for all bands and periods.
 
-Positive values indicate more jobs located in an area than employed residents in the corresponding earnings band. Negative values indicate the opposite.
+The CE03 surplus rose from 167,619 to 205,444 to 265,264 jobs. From the first period to the last, the CE01 surplus fell from about 16,358 to 10,378 and CE02 from 51,204 to 40,954. The shrinking CE01 circles also show that residents held fewer jobs classified in the lowest nominal band.
 
-We compare mean annual net jobs across three periods:
+## High-earnings geography
 
-- Pre-pandemic: 2017–2019
-- During pandemic: 2020–2021
-- Post-pandemic: 2022–2023
+![Pre- and post-period high-earnings balances in all nine counties](../outputs/figures/hf2b_high_earnings_counties.png)
 
-Earnings bands follow the LODES categories:
-- Low (CE01): $1,250/month or less
-- Middle (CE02): $1,251–$3,333/month
-- High (CE03): More than $3,333/month
+**Figure 2.** The tick and dot show each county’s mean annual CE03 balance in 2017–2019 and 2022–2023. Counties are ordered by their later balance. Values left of zero indicate that residents held more high-earnings jobs than the county hosted.
 
-## Figure 1 — Regional Trends by Earnings Band
+San Francisco’s surplus rose from about 198,644 to 249,358 and Santa Clara’s from 113,598 to 143,479. Alameda gained about 20,757 yet still ended with a small deficit of roughly 1,672. Contra Costa had the largest later deficit, at 114,536 jobs.
 
-![Regional earnings trends](../outputs/figures/hf2b_earnings_trends.png)
+## Differences across bands within counties
 
-**Caption:** Mean annual net jobs (WAC − RAC), aggregated across the nine Bay Area counties, by earnings band and pandemic period.
+![Signed changes in mean annual job balances for nine counties and three bands](../outputs/figures/hf2b_county_changes.png)
 
-The regional net-job balance increased substantially for the high-earnings category between the pre-pandemic and post-pandemic periods. In contrast, the low- and middle-earnings categories showed declines in their positive net-job balances.
+**Figure 3.** Each cell subtracts the 2017–2019 mean annual balance from the 2022–2023 mean for the same county and band. Blue marks an increase and red a decrease. All cells share one zero-centered scale and labels are rounded to whole jobs.
 
-This suggests that the spatial distribution of workplaces relative to employed residents changed differently across earnings bands.
+San Francisco paired the largest CE03 increase (+50,714) with the largest CE02 decrease (−14,902). Solano showed the opposite pattern, gaining about 4,251 in CE02 while its CE03 balance fell by 18,288. These within-county differences disappear in a comparison limited to high-earnings jobs.
 
-## Figure 2 — High-Earnings Net Jobs by County
+## Caveats and follow-up
 
-![County comparison](../outputs/figures/hf2b_high_earnings_counties.png)
+Inflation and nominal wage growth can move jobs across a fixed dollar cutoff even when purchasing power is unchanged. These counts describe jobs by workplace and residence. They cannot identify unique workers, trace individual commutes or measure physical attendance. County totals can also hide offsetting neighborhood changes. The period comparison alone cannot isolate a pandemic effect or distinguish job relocation, residential moves and earnings reclassification.
 
-**Caption:** Mean annual high-earnings net jobs (WAC − RAC) by Bay Area county, comparing 2017–2019 with 2022–2023.
+At tract level, compare changes in WAC and RAC separately within San Francisco and Solano to determine which side of the balance drove their contrasting shifts. Compare those patterns with ACS work-from-home shares, rent burden and a measure of jobs reachable by transit. Align tract boundaries and observation periods, and assess these relationships as associations.
 
-San Francisco and Santa Clara remained major positive net-job centers for high-earnings employment, with larger positive balances after the pandemic. San Mateo also showed an increase.
+## Reproduce
 
-Contra Costa and Solano had negative balances in both periods, with larger negative balances after the pandemic.
-
-These differences suggest that high-earnings employment remained geographically concentrated, while the relationship between workplace locations and workers' residences varied across counties.
-
-## Limitations
-
-- Net jobs measure the difference between workplace-based and residence-based employment counts; they do not directly measure individual commuting flows.
-- The earnings categories use fixed LODES thresholds and are not adjusted for inflation.
-- Period averages describe changes over time but cannot establish that the pandemic caused those changes.
-- County-level aggregation may conceal substantial differences between census tracts.
-
-## Preliminary Conclusion
-
-The findings show a divergence across earnings bands in the Bay Area's net-job balance between 2017 and 2023. High-earnings net jobs became more concentrated in major employment counties, especially San Francisco and Santa Clara, while several surrounding counties continued to have negative balances.
-
-Further tract-level analysis is needed to understand the neighborhood-scale geography of these changes.
+Run `python -m src.analysis.hf2b_charts` from the repository root. The figures use the HF2a county period means in `outputs/tables/hf2a_county_period_means.csv`, derived from the processed 2017–2023 tract WAC/RAC data.

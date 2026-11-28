@@ -1,115 +1,106 @@
+"""Render the three H3 figures from the HF2a county period means."""
 from pathlib import Path
-import pandas as pd
+
+import matplotlib as mpl
 import matplotlib.pyplot as plt
+from matplotlib.ticker import StrMethodFormatter
+import pandas as pd
 
-# Project root
 ROOT = Path(__file__).resolve().parents[2]
-
-# Load HF2a data
-df = pd.read_csv(
-	ROOT / "outputs/tables/hf2a_county_period_means.csv",
-	dtype={"county_fips": str}
-)
-
-# Sum net jobs across the nine Bay Area counties
-summary = (
-	df.groupby(["earnings_band", "period"])["mean_annual_net_jobs"]
-	.sum()
-	.unstack("period")
-)
-
-periods = ["pre", "during", "post"]
-
-labels = {
-	"CE01": "Low: <= $1,250/month",
-	"CE02": "Middle: $1,251-$3,333/month",
-	"CE03": "High: > $3,333/month",
+PERIODS = ["pre", "during", "post"]
+BANDS = {
+    "CE01": ("$1,250 or less", "#a54d13"),
+    "CE02": (r"\$1,251–\$3,333", "#227560"),
+    "CE03": ("More than $3,333", "#34558a"),
 }
+# Matplotlib scatter sizes are areas in points squared.
+JOBS_PER_POINT_SQUARED = 6500
 
-fig, ax = plt.subplots(figsize=(10, 6))
 
-for band, label in labels.items():
-	values = summary.loc[band, periods]
-	ax.plot(
-		range(3),
-		values,
-		marker="o",
-		linewidth=2,
-		markersize=7,
-		label=label,
-	)
+def trends(means):
+    regional = means.groupby(["earnings_band", "period"])[
+        ["mean_annual_net_jobs", "mean_annual_rac_jobs"]
+    ].sum()
+    fig, ax = plt.subplots(figsize=(10, 5))
+    fig.subplots_adjust(right=.68, left=.12, bottom=.17, top=.85)
+    for band, (label, color) in BANDS.items():
+        rows = regional.loc[band].loc[PERIODS]
+        ax.plot(range(3), rows.mean_annual_net_jobs, color=color,
+                label=f"{band}   {label}")
+        ax.scatter(range(3), rows.mean_annual_net_jobs,
+                   s=rows.mean_annual_rac_jobs / JOBS_PER_POINT_SQUARED,
+                   color=color, linewidths=0, zorder=3)
+    bands = ax.legend(title="LODES monthly earnings", loc="upper left",
+                      bbox_to_anchor=(1.03, 1), frameon=False)
+    ax.add_artist(bands)
+    counts = [500_000, 1_500_000, 2_500_000]
+    handles = [ax.scatter([], [], s=n / JOBS_PER_POINT_SQUARED,
+                          color="#687787", linewidths=0) for n in counts]
+    ax.legend(handles, [f"{n / 1e6:g} million" for n in counts],
+              title="Mean annual RAC jobs\n(circle area)", labelspacing=1.1,
+              loc="upper left", bbox_to_anchor=(1.03, .52), frameon=False)
+    ax.set(xticks=range(3), xticklabels=["Pre\n2017–19", "During\n2020–21", "Post\n2022–23"],
+           ylabel="Mean annual net jobs (WAC − RAC)", ylim=(0, None), xlim=(-.17, 2.17))
+    ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+    ax.grid(axis="y", alpha=.18)
+    ax.set_title("Bay Area job balances diverged by earnings band", loc="left", pad=16)
+    return fig
 
-ax.axhline(0, color="gray", linestyle="--", linewidth=1)
 
-ax.set_title(
-	"Bay Area Net Jobs by Earnings Band, 2017-2023",
-	fontsize=14
-)
-ax.set_ylabel("Mean Annual Net Jobs (WAC - RAC)")
-ax.set_xticks(
-	range(3),
-	["Pre (2017-19)", "During (2020-21)", "Post (2022-23)"]
-)
-ax.legend(title="Monthly Earnings")
-ax.grid(axis="y", alpha=0.25)
+def county_levels(means):
+    high = means[means.earnings_band == "CE03"].pivot(
+        index="county_name", columns="period", values="mean_annual_net_jobs"
+    ).sort_values("post")
+    fig, ax = plt.subplots(figsize=(9, 5.6))
+    y = range(len(high))
+    ax.hlines(y, high.pre, high.post, color="#a3adb5", linewidth=2)
+    ax.scatter(high.pre, y, marker="|", s=125, color="#994817", label="Pre  2017–19", zorder=3)
+    ax.scatter(high.post, y, s=36, color="#34558a", label="Post  2022–23", zorder=2)
+    ax.set(yticks=list(y), yticklabels=high.index, xlabel="Mean annual net jobs (WAC − RAC)")
+    ax.axvline(0, color="#65717a", linewidth=.9)
+    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
+    ax.grid(axis="x", alpha=.18)
+    ax.set_title("High-earnings job balances by county", loc="left", pad=14)
+    ax.legend(frameon=False, loc="lower right")
+    fig.tight_layout()
+    return fig
 
-fig.tight_layout()
 
-output = ROOT / "outputs/figures"
-output.mkdir(parents=True, exist_ok=True)
+def county_changes(means):
+    levels = means.pivot(index=["county_name", "earnings_band"], columns="period",
+                         values="mean_annual_net_jobs")
+    delta = (levels.post - levels.pre).unstack()[list(BANDS)].sort_values("CE03", ascending=False)
+    limit = delta.abs().max().max()
+    fig, ax = plt.subplots(figsize=(7.8, 5.8))
+    im = ax.imshow(delta, cmap="RdBu", vmin=-limit, vmax=limit, aspect="auto")
+    for i, row in enumerate(delta.to_numpy()):
+        for j, value in enumerate(row):
+            ax.text(j, i, f"{value:+,.0f}", ha="center", va="center",
+                    color="white" if abs(value) > .55 * limit else "#17232b")
+    ax.set(xticks=range(3), xticklabels=["CE01 · Low", "CE02 · Middle", "CE03 · High"],
+           yticks=range(len(delta)), yticklabels=delta.index)
+    ax.tick_params(length=0, pad=8)
+    ax.xaxis.tick_top()
+    ax.set_title("Change in mean annual net jobs by county\n2022–23 minus 2017–19",
+                 loc="left", pad=15)
+    fig.colorbar(im, ax=ax, shrink=.8, label="Change in jobs",
+                 format=StrMethodFormatter("{x:,.0f}"))
+    fig.tight_layout()
+    return fig
 
-fig.savefig(
-	output / "hf2b_earnings_trends.png",
-	dpi=300,
-	bbox_inches="tight"
-)
 
-plt.close(fig)
+def main():
+    means = pd.read_csv(ROOT / "outputs/tables/hf2a_county_period_means.csv")
+    output = ROOT / "outputs/figures"
+    output.mkdir(parents=True, exist_ok=True)
+    with mpl.rc_context({"axes.spines.top": False, "axes.spines.right": False,
+                         "axes.axisbelow": True, "axes.titleweight": "bold"}):
+        for name, chart in [("earnings_trends", trends), ("high_earnings_counties", county_levels),
+                            ("county_changes", county_changes)]:
+            fig = chart(means)
+            fig.savefig(output / f"hf2b_{name}.png", dpi=300, bbox_inches="tight")
+            plt.close(fig)
 
-print("Saved: outputs/figures/hf2b_earnings_trends.png")
 
-# Figure 2: High-earnings net jobs by county
-county = df[df["earnings_band"] == "CE03"].copy()
-
-county_chart = county.pivot(
-    index="county_name",
-    columns="period",
-    values="mean_annual_net_jobs"
-)
-
-county_chart = county_chart[["pre", "post"]]
-county_chart = county_chart.sort_values("post")
-
-fig2, ax2 = plt.subplots(figsize=(11, 7))
-
-y = range(len(county_chart))
-ax2.barh(
-    [i - 0.2 for i in y],
-    county_chart["pre"],
-    height=0.4,
-    label="Pre (2017–19)"
-)
-ax2.barh(
-    [i + 0.2 for i in y],
-    county_chart["post"],
-    height=0.4,
-    label="Post (2022–23)"
-)
-
-ax2.set_yticks(list(y))
-ax2.set_yticklabels(county_chart.index)
-ax2.axvline(0, color="black", linewidth=0.8)
-ax2.set_xlabel("Mean Annual Net Jobs (WAC − RAC)")
-ax2.set_title("High-Earnings Net Jobs by Bay Area County")
-ax2.legend()
-ax2.grid(axis="x", alpha=0.2)
-
-fig2.tight_layout()
-fig2.savefig(
-    ROOT / "outputs/figures/hf2b_high_earnings_counties.png",
-    dpi=300,
-    bbox_inches="tight"
-)
-plt.close(fig2)
-
-print("Saved: outputs/figures/hf2b_high_earnings_counties.png")
+if __name__ == "__main__":
+    main()
