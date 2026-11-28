@@ -1,0 +1,106 @@
+{% macro layout() %}
+<!--
+BSD 2-Clause License
+
+Copyright (c) 2010-2023, Volodymyr Agafonkin
+Copyright (c) 2010-2011, CloudMade
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-->
+<style>
+body {font:15px/1.45 system-ui,sans-serif;color:#183342;background:#faf9f6}
+main {height:100%;display:grid;grid-template-rows:auto 1fr auto auto}
+header,footer,.toolbar {padding:9px clamp(12px,3vw,44px)}
+header h1 {font:600 clamp(19px,2.2vw,34px)/1.15 Georgia,serif;margin:3px 0}
+header p,footer p {margin:2px 0}.stage {position:relative;min-height:280px}
+.leaflet-container {background:#e9f1f3!important}
+.key {position:absolute;z-index:500;bottom:12px;right:12px;background:white;padding:10px 13px;border-radius:5px;box-shadow:0 1px 6px #0003;font-size:12px}
+.key summary {font-weight:700;cursor:pointer}.row {display:flex;align-items:center;gap:8px;margin-top:3px}
+.swatch {height:12px;width:20px;border:1px solid #718089}.toolbar {display:flex;align-items:center;gap:10px;background:white}
+input {flex:1;min-width:40px;accent-color:#254e68}output {font-weight:bold;font-size:19px}
+button {font:inherit;border:1px solid #9caeb2;background:white;border-radius:4px;padding:3px 9px;cursor:pointer}
+footer {font-size:12px;border-top:1px solid #d2dbdc}.leaflet-tooltip {font:13px/1.5 system-ui,sans-serif}
+@media(max-width:600px){.key{font-size:10px;padding:6px}.toolbar{gap:5px}footer{font-size:10px}}
+</style>
+<main><header><h1>Bay Area Net Job Balance by Census Tract, 2017–2023</h1>
+<p>Workplace Jobs Minus Residence Jobs (WAC − RAC)</p></header>
+<section class="stage" aria-label="Interactive tract map"><details open class="key"><summary>Net primary jobs</summary><div id="legend"></div></details></section>
+<div class="toolbar"><button id="play">Play</button><button id="pause">Pause</button>
+<label for="year">Year</label><input id="year" type="range" min="2017" max="2023" step="1" value="2017"><output for="year" id="current">2017</output></div>
+<footer><p>Orange tracts host more jobs than residents hold. Blue tracts house residents who hold more jobs than local workplaces host. Select a tract for exact counts.</p>
+<p>Fixed, symmetric classes use rounded pooled magnitude quartile and upper-tail breaks (800, 1,900, 2,900 jobs). Ivory marks zero. Gray marks an absent WAC or RAC record; its balance is unavailable. Sources: U.S. Census Bureau LODES, California JT01 primary jobs; MTC Vital Signs tract boundaries.</p></footer></main>
+{% endmacro %}
+{% macro script(this, kwargs) %}
+const atlas = {{this._parent.get_name()}};
+document.title = "Bay Area Net Job Balance by Census Tract, 2017–2023";
+document.querySelector(".stage").prepend(atlas.getContainer());
+atlas.invalidateSize();
+const [geometry, years] = JSON.parse(document.getElementById("hf4-data").textContent);
+const limits = [-2901,-1901,-801,-1,0,800,1900,2900,Infinity];
+const labels = ["≤ −2,901","−2,900 to −1,901","−1,900 to −801","−800 to −1","0","+1 to +800","+801 to +1,900","+1,901 to +2,900","≥ +2,901","Missing"];
+const colors = ["#174a75","#367aa6","#76abc9","#c1dae8","#fffdf4","#fee1ad","#f7b363","#d57a2c","#9a4313","#9a9ca1"];
+const legend = document.querySelector("#legend");
+labels.forEach((label,i) => legend.insertAdjacentHTML("beforeend",
+  '<div class="row"><span class="swatch" style="background:'+colors[i]+'"></span>'+label+'</div>'));
+let frame = 0, timer = null;
+const slider = document.querySelector("#year");
+geometry.features.forEach((f,i) => f.properties.row = i);
+function counts(feature) {
+  const [w,r] = years[frame][feature.properties.row];
+  return [w,r,w === null || r === null ? null : w-r];
+}
+function tractStyle(feature) {
+  const n = counts(feature)[2];
+  const i = n === null ? 9 : limits.findIndex(upper => n <= upper);
+  return {color:"#63777a",weight:.55,opacity:.8,fillOpacity:1,fillColor:colors[i]};
+}
+function details(feature) {
+  const [w,r,n] = counts(feature).map(v => v === null ? "Missing" : v.toLocaleString("en-US"));
+  const p = feature.properties;
+  return '<b>Tract '+p.id+'</b><br>'+p.county+' County · '+(2017+frame)+
+    '<br>WAC jobs: '+w+'<br>RAC jobs: '+r+'<br>Net jobs: '+n;
+}
+const tracts = L.geoJSON(geometry,{style:tractStyle,onEachFeature:(feature,layer) => {
+  layer.bindTooltip(() => details(feature),{sticky:true});
+  layer.bindPopup(() => details(feature));
+}}).addTo(atlas);
+atlas.fitBounds(tracts.getBounds(),{padding:[12,12]});
+function show(year) {
+  frame = year-2017;
+  slider.value = year;
+  document.querySelector("#current").textContent = year;
+  tracts.setStyle(tractStyle);
+  tracts.eachLayer(layer => {
+    if(layer.isPopupOpen()) layer.getPopup().update();
+    if(layer.isTooltipOpen()) layer.getTooltip().update();
+  });
+}
+function pause() {clearInterval(timer);timer=null;}
+slider.addEventListener("input",() => {pause();show(Number(slider.value));});
+document.querySelector("#pause").onclick = pause;
+document.querySelector("#play").onclick = () => {
+  pause();
+  if(frame===6) show(2017);
+  timer=setInterval(() => {show(2018+frame);if(frame===6) pause();},850);
+};
+{% endmacro %}
