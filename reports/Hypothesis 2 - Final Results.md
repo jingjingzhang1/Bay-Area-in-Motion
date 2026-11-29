@@ -78,6 +78,36 @@ Each bar uses only ACS 1-year table B08301 for its county and year. The numerato
 
 This uses ACS 1-year B08301 for each county-year, including San Joaquin. The chart ends in 2023 to match the available series for the other counties and the LODES comparison period. The downloaded 2024–2025 San Joaquin values are not included in this chart.
 
+## New category views
+
+These are separate charts; Figures 1–4 and their existing PNGs are unchanged. Each uses the same fixed county grouping:
+
+- **ACS below LODES:** Alameda, San Mateo, and Santa Clara.
+- **San Francisco (standalone):** San Francisco only.
+- **ACS above LODES:** Contra Costa, Marin, Napa, Solano, Sonoma, and San Joaquin.
+
+The group names are the requested categories, not a year-by-year classification: individual county gaps can cross zero over time. Category colors and labels are consistent across all four new charts.
+
+To generate just these four new files without rewriting existing figures, run `python -m src.visualization.plot_h2 --categories-only` from the repository root.
+
+### Figure 5 — ACS and LODES daytime estimates by category
+
+![Daytime estimates for each county, with panels labeled by the fixed ACS-LODES categories](../outputs/figures/fig_h2_daytime_estimates_by_county_categories.png)
+
+### Figure 6 — ACS minus LODES by category
+
+![County ACS-minus-LODES trends with each county labeled by category](../outputs/figures/fig_h2_acs_minus_lodes_by_county_categories.png)
+
+Each county has its own vertical scale to make its trend readable; use the original Figure 2 for direct magnitude comparisons between counties.
+
+### Figure 7 — Work from home before and after, grouped by category
+
+![2019 and 2023 work-from-home shares grouped into the three ACS-LODES categories](../outputs/figures/fig_h2_remote_work_before_after_categories.png)
+
+### Figure 8 — Work-from-home share over time by category
+
+![County work-from-home trends grouped into the three ACS-LODES categories](../outputs/figures/fig_acs_wfh_share_by_county_categories.png)
+
 ## Data lineage and checks
 
 | Input | Exactly what it contributes |
