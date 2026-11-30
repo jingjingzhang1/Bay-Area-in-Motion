@@ -20,6 +20,9 @@ TYPOLOGY = TABLES_DIR / "ck1a_job_center_typology.csv"
 TYPES = ["Bedroom Community", "Balanced Area", "Job Center"]
 NET_BREAKS = [-0.5, -0.15, 0.15, 0.5]  # balance_index cut points for the net-jobs view
 OUTPUT = OUTPUT_DIR / "maps/hero_map.html"
+# Farallon Islands: uninhabited wildlife refuge in the Pacific (population 0). LODES still places 130-190 workers'
+# homes there, which looks like a data artifact, and it would draw a lone dot in the ocean.
+OMIT = {"06075980401"}
 TEMPLATE = Path(__file__).with_name("hero_map.html.j2")
 
 
@@ -43,6 +46,8 @@ def load_tracts():
     ids = sorted(geo["id"])
     if len(ids) != 1765 or set(ids) != set(typ.tract_geoid):
         raise ValueError("Boundary and typology tract IDs differ")
+    ids = [i for i in ids if i not in OMIT]
+    typ = typ[~typ.tract_geoid.isin(OMIT)]
     geo = geo.set_index("id").loc[ids]
     point = geo.geometry.representative_point()
     pop = np.column_stack([geo[f"pop_{y}"].to_numpy(float) for y in YEARS])

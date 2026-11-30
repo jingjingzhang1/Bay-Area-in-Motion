@@ -18,9 +18,9 @@
     </div>
   </header>
 
-  <section class="hero" aria-label="The story in one map">
-    <iframe class="heroframe" src="maps/hero_map.html" title="Animated map of all 1,765 Bay Area census tracts, 2017 to 2023: job-center type, population, jobs and net jobs, with commute flows and headline numbers for each hypothesis" loading="eager"></iframe>
-    <p class="maplink wrap"><a href="maps/hero_map.html">Open the map full screen</a>. Press play to watch tracts change type year by year; rings mark tracts that changed. The figures below give the detail and the evidence for each finding.</p>
+  <section class="hero" aria-label="Where Bay Area residents live, animated">
+    <iframe class="heroframe" src="maps/population_twinkle_map.html" title="Animated map of Bay Area census tract population from 2017 to 2023. Dots change size and colour with population and flash when a tract moves to a new population group." loading="eager"></iframe>
+    <p class="maplink wrap"><a href="maps/population_twinkle_map.html">Open the map full screen</a>. It plays on its own: dots grow, shrink and flash as tracts change population group. The job-center and commute map is further down.</p>
   </section>
 
   <nav class="top" aria-label="Sections">
@@ -132,8 +132,14 @@
     </section>
 
     <section id="maps">
+
       <h2>Interactive maps</h2>
-      <p>Use the slider to move between years. Each map also has a link to open it full screen.</p>
+      <p>Use the year buttons or slider to move between years. Each map also has a link to open it full screen.</p>
+
+      <h3>Job centers and commute flows</h3>
+      <p>Choose a year. Pink circles are job centers (tracts with at least 1.25 jobs for every employed resident), sized by the jobs in the tract. Then lines show the largest commutes from where people live to where they work. Blue lines cross a county line; yellow lines stay inside one county.</p>
+      <iframe class="mapframe" src="maps/job_center_flows_map.html" title="Map of Bay Area job centers and commute flows with a year selector, 2017 to 2023" loading="lazy"></iframe>
+      <p class="maplink"><a href="maps/job_center_flows_map.html">Open the map full screen</a>. Flows are summed over roughly 6 km grid cells and show the 320 largest each year, so they illustrate the main patterns and are not every commute.</p>
 
       <h3>Net jobs by census tract, 2017&ndash;2023</h3>
       <p>Orange tracts host more jobs than their residents hold; blue tracts house residents who hold more jobs than local workplaces host. Press Play to step through the years. The color classes (800, 1,900 and 2,900 jobs) are fixed across all years, so colors can be compared from year to year. Between 2017 and 2023, 41 tracts went from a workplace surplus to a residence surplus and 39 went the other way.</p>
