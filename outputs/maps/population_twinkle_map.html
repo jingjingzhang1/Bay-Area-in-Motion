@@ -34,7 +34,7 @@ canvas.drag{cursor:grabbing}
   <canvas id="c" aria-label="Animated map of Bay Area census tract population, 2017 to 2023"></canvas>
   <div id="title" class="glass">
     <h1>Where Bay Area residents live</h1>
-    <p>Each dot is a census tract. Dot size and colour show how many people live there. A dot flashes when its tract moves to a new population group.</p>
+    <p>Each dot is a census tract. Dot size and colour show how many people live there. Watch the dots change as the years go by.</p>
     <div id="year">2017</div>
     <div id="caption"></div>
     <div id="ticks"></div>
@@ -86,10 +86,10 @@ const f=x=>x>=1000?(x/1000).toFixed(1).replace(".0","")+"k":x;
 const b=D.breaks,NAMES=[`Under ${f(b[0])}`,`${f(b[0])}–${f(b[1])}`,`${f(b[1])}–${f(b[2])}`,`${f(b[2])}–${f(b[3])}`,`Over ${f(b[3])}`];
 const REF=quantile(D.pop.flat(),.99);
 const phase=Array.from({length:N},(_,i)=>(i*2654435761%1000)/1000*6.283),rate=Array.from({length:N},(_,i)=>.0012+((i*40503)%100)/100*.002);
-const STEP=3600,TWEEN=1400;
+const STEP=2600,TWEEN=700;
 let idx=0,prev=0,t0=performance.now(),playing=!reduce,pos=0,pulseAt=t0;
 document.getElementById("legend").innerHTML=NAMES.map((n,k)=>`<div class="lg"><span class="sw" style="background:${COLORS[k]}"></span>${n} residents</div>`).join("")+
- `<div style="color:var(--mute);margin:6px 0 4px">Bigger dot = more residents</div><div class="lg"><span class="flash"></span>Flashes: moved to a new group</div>`;
+ `<div style="color:var(--mute);margin:6px 0 4px">Bigger dot = more residents</div>`;
 const ticks=document.getElementById("ticks");Y.forEach(()=>ticks.appendChild(document.createElement("i")));
 function setYear(i,now){prev=idx;idx=i;pulseAt=now;t0=now;
  document.getElementById("year").textContent=Y[i];
@@ -111,11 +111,9 @@ function frame(now){
  for(const i of order){
   const[x,y]=proj(D.lon[i],D.lat[i]);if(x<-20||y<-20||x>W+20||y>H+20)continue;
   const r=radius(i,pos),a=D.cls[i][prev],bq=D.cls[i][idx],col=tw<1?mix(COLORS[a],COLORS[bq],e):COLORS[bq];
-  const twk=reduce?1:.78+.22*Math.sin(now*rate[i]+phase[i]);
+  const twk=1;
   ctx.globalAlpha=.5*twk;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();
-  if(live&&a!==bq){const on=Math.max(0,Math.cos(since*Math.PI*5))*(1-since*.4);
-   ctx.globalAlpha=on*.95;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,r*1.2+1.5,0,6.283);ctx.fill();
-   ctx.globalAlpha=on*.5;ctx.strokeStyle="#fff";ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(x,y,r+4+on*4,0,6.283);ctx.stroke()}}
+ }
  ctx.globalAlpha=1;drawLabels();requestAnimationFrame(frame)}
 document.getElementById("pause").onclick=e=>{playing=!playing;e.target.textContent=playing?"Pause":"Play";t0=performance.now()-(playing?TWEEN:0)};
 resize();setYear(0,performance.now());if(reduce){document.getElementById("pause").textContent="Play"}

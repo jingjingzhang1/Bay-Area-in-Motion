@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bay Area in Motion: job centers and commute flows</title>
 <style>
-:root{--bg:#0a2540;--panel:rgba(10,20,34,.84);--line:rgba(255,255,255,.12);--ink:#eaf1f8;--mute:#93a4b8;--pink:#ff4fa3;--cyan:#4cc9f0;--amber:#ffd166}
+:root{--bg:#0a2540;--panel:rgba(10,20,34,.84);--line:rgba(255,255,255,.12);--ink:#eaf1f8;--mute:#93a4b8;--pink:#ffb703;--cyan:#4cc9f0;--amber:#ffd166}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 #stage{position:relative;width:100%;height:100%;min-height:560px}
@@ -31,7 +31,7 @@ canvas.drag{cursor:grabbing}
 #dock span{color:var(--mute);font-size:12px;margin-right:4px}
 button{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
 button:hover{background:rgba(255,255,255,.12)}
-button[aria-pressed=true]{background:var(--pink);color:#1a0510;border-color:var(--pink);font-weight:600}
+button[aria-pressed=true]{background:var(--pink);color:#1a1205;border-color:var(--pink);font-weight:600}
 #foot{position:absolute;right:16px;bottom:16px;max-width:300px;text-align:right;font-size:11px;color:var(--mute)}
 @media(max-width:1000px){#side{display:none}#foot{display:none}#legend{bottom:76px}}
 </style>
@@ -41,7 +41,7 @@ button[aria-pressed=true]{background:var(--pink);color:#1a0510;border-color:var(
   <canvas id="c" aria-label="Map of Bay Area job centers and commute flows by year"></canvas>
   <div id="title" class="glass">
     <h1>Job centers and commutes</h1>
-    <p>Pick a year. Job centers appear first, then lines show where people who live in one area commute to work in another.</p>
+    <p>Pick a year. Gold dots show job centers, then lines show where people who live in one area commute to work in another.</p>
     <div id="year">2017</div>
     <div id="step"></div>
   </div>
@@ -87,62 +87,60 @@ cv.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientR
 function hexToRgb(h){return[1,3,5].map(i=>parseInt(h.slice(i,i+2),16))}
 function mix(a,b,t){const A=hexToRgb(a),B=hexToRgb(b);return`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")})`}
 
-const N=D.lon.length,Y=D.years,NY=Y.length,PINK="#ff4fa3",CYAN="#4cc9f0",AMBER="#ffd166";
+const N=D.lon.length,Y=D.years,NY=Y.length,GOLD="#ffb703",CYAN="#4cc9f0",WHITE="#dbe7f3";
 const REF=quantile(D.wac.flat(),.99),HOLD=1500,FADE=1200,GROW=2400;
-const jcRadius=v=>(3+13*Math.sqrt(Math.min(v/REF,1.3)));
+const jcRadius=v=>2+7*Math.sqrt(Math.min(v/REF,1.3));
 const maxFlow=Math.max(...Object.values(D.flows).flat().map(f=>f[2]));
-// layer tweens: one object per year and layer
-const L={jc:Y.map(()=>({a0:0,a1:0,t0:0,dur:1,grow:false})),fl:Y.map(()=>({a0:0,a1:0,t0:0,dur:1,grow:false}))};
+// One tween per layer and year. Job centers and flow lines fade by alpha; flow lines also grow by prog.
+const mk=()=>({a0:0,a1:0,t0:0,dur:1});
+const JC=Y.map(mk),FA=Y.map(mk),FP=Y.map(()=>({a0:1,a1:1,t0:0,dur:1}));
 const val=(o,now)=>o.a0+(o.a1-o.a0)*ease(clamp01((now-o.t0)/o.dur));
-function tween(o,to,start,dur,now,grow){o.a0=val(o,now);o.a1=to;o.t0=start;o.dur=dur;o.grow=grow}
+let busyUntil=0;
+function tween(o,to,start,dur,now){o.a0=val(o,now);o.a1=to;o.t0=start;o.dur=dur;busyUntil=Math.max(busyUntil,start+dur+60)}
 const delay=D.flows[Y[0]].map((_,i)=>((i*2654435761)%1000)/1000);
-let cur=-1,stage="";
+let cur=-1;
 function go(i){const now=performance.now();if(i===cur)return;
- const fullyShown=cur>=0&&val(L.jc[cur],now)>.95;const hold=fullyShown?HOLD:0;
- for(let y=0;y<NY;y++){if(y===i)continue;
-  if(val(L.jc[y],now)>0||L.jc[y].a1>0)tween(L.jc[y],0,now+hold,FADE,now,false);
-  if(val(L.fl[y],now)>0||L.fl[y].a1>0)tween(L.fl[y],0,now+hold,FADE,now,false)}
- tween(L.jc[i],1,now+hold,FADE,now,false);
- tween(L.fl[i],1,now+hold+FADE,GROW,now,true);
- cur=i;
- document.getElementById("year").textContent=Y[i];
+ const hold=(cur>=0&&val(JC[cur],now)>.95)?HOLD:0,start=now+hold;
+ for(let y=0;y<NY;y++){if(y===i)continue;tween(JC[y],0,start,FADE,now);tween(FA[y],0,start,FADE,now)}
+ tween(JC[i],1,start,FADE,now);
+ FA[i].a0=1;FA[i].a1=1;                  // flow lines of the new year are always full strength...
+ FP[i].a0=0;FP[i].a1=0;FP[i].t0=0;FP[i].dur=1; // ...but hidden until they start growing
+ tween(FP[i],1,start+FADE,GROW,now);
+ cur=i;document.getElementById("year").textContent=Y[i];
  [...document.querySelectorAll("#dock button")].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
  updateSide(i);dirty=true}
 function curveAt(x1,y1,x2,y2,t){const dx=x2-x1,dy=y2-y1,cx=(x1+x2)/2-dy*.18,cy=(y1+y2)/2+dx*.18,u=1-t;
- return[u*u*x1+2*u*t*cx+t*t*x2,u*u*y1+2*u*t*cy+t*t*y2,cx,cy]}
+ return[u*u*x1+2*u*t*cx+t*t*x2,u*u*y1+2*u*t*cy+t*t*y2]}
 function drawFlows(y,prog,alpha){
- const list=D.flows[Y[y]];if(alpha<=0.01||prog<=0)return;ctx.lineCap="round";
+ const list=D.flows[Y[y]];if(alpha<=.01||prog<=.001)return;ctx.lineCap="round";
  for(let k=list.length-1;k>=0;k--){const[o,d,v,cross]=list[k];
-  const p=prog>=1?1:clamp01((prog*1.6-delay[k]*.6)/1);if(p<=0)continue;
-  const[x1,y1]=proj(...D.cells[o]),[x2,y2]=proj(...D.cells[d]),dx=x2-x1,dy=y2-y1,cx=(x1+x2)/2-dy*.18,cy=(y1+y2)/2+dx*.18;
-  ctx.globalAlpha=alpha*.55;ctx.strokeStyle=cross?CYAN:AMBER;ctx.lineWidth=(.5+3*Math.sqrt(v/maxFlow))*zoomScale();
+  const p=prog>=.999?1:clamp01(prog*1.6-delay[k]*.6);if(p<=0)continue;
+  const[x1,y1]=proj(...D.cells[o]),[x2,y2]=proj(...D.cells[d]);
+  ctx.globalAlpha=alpha*.55;ctx.strokeStyle=cross?CYAN:WHITE;ctx.lineWidth=(.5+2.6*Math.sqrt(v/maxFlow))*zoomScale();
   ctx.beginPath();ctx.moveTo(x1,y1);const steps=Math.max(2,Math.round(14*p));
   for(let s=1;s<=steps;s++){const[px,py]=curveAt(x1,y1,x2,y2,p*s/steps);ctx.lineTo(px,py)}ctx.stroke();
   if(p<1){const[hx,hy]=curveAt(x1,y1,x2,y2,p);ctx.globalAlpha=alpha*.9;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(hx,hy,1.6,0,6.283);ctx.fill()}}
  ctx.globalAlpha=1}
+let wasBusy=false;
 function frame(now){
- let busy=false;
- for(const key of["jc","fl"])for(const o of L[key])if(now<o.t0+o.dur+30&&o.a0!==o.a1)busy=true;
+ const busy=now<busyUntil;if(wasBusy&&!busy)dirty=true;wasBusy=busy;
  if(!busy&&!dirty){requestAnimationFrame(frame);return}
  dirty=false;ctx.clearRect(0,0,W,H);drawLand();
- // context: every tract as a faint dot
  ctx.fillStyle="#9fb0c4";ctx.globalAlpha=.1;
  for(let i=0;i<N;i++){const[x,y]=proj(D.lon[i],D.lat[i]);ctx.beginPath();ctx.arc(x,y,1.1*zoomScale(),0,6.283);ctx.fill()}
  ctx.globalAlpha=1;
- // flows beneath, job centers above; job centers dim when flows appear
- const fv=Y.map((_,y)=>{const o=L.fl[y],v=val(o,now);return o.grow&&o.a1>o.a0?{prog:v,alpha:1}:{prog:v>0?1:0,alpha:v}});
- const flowOn=Math.max(...fv.map(f=>f.alpha*Math.min(1,f.prog*2)));
- for(let y=0;y<NY;y++)drawFlows(y,fv[y].prog,fv[y].alpha);
- for(let y=0;y<NY;y++){const a=val(L.jc[y],now);if(a<=.01)continue;
-  const dim=1-.5*flowOn;
+ let flowOn=0;
+ for(let y=0;y<NY;y++){const al=val(FA[y],now),pr=val(FP[y],now);flowOn=Math.max(flowOn,al*Math.min(1,pr*2));drawFlows(y,pr,al)}
+ for(let y=0;y<NY;y++){const a=val(JC[y],now);if(a<=.01)continue;const dim=1-.45*flowOn;
+  ctx.fillStyle=GOLD;ctx.globalAlpha=a*dim*.4;
   for(let i=0;i<N;i++){if(D.type[i][y]!==2)continue;
-   const[x,py]=proj(D.lon[i],D.lat[i]);if(x<-30||py<-30||x>W+30||py>H+30)continue;const r=jcRadius(D.wac[i][y])*zoomScale();
-   ctx.globalAlpha=a*dim*.3;ctx.fillStyle=PINK;ctx.beginPath();ctx.arc(x,py,r,0,6.283);ctx.fill();
-   ctx.globalAlpha=a*dim*.95;ctx.strokeStyle=PINK;ctx.lineWidth=1.3;ctx.stroke()}}
+   const[x,py]=proj(D.lon[i],D.lat[i]);if(x<-30||py<-30||x>W+30||py>H+30)continue;
+   ctx.beginPath();ctx.arc(x,py,jcRadius(D.wac[i][y])*zoomScale(),0,6.283);ctx.fill()}}
  ctx.globalAlpha=1;drawLabels();
- const st=document.getElementById("step");const t=performance.now();
- st.textContent=val(L.fl[cur],t)>.02?"Lines: where residents of one area commute to work in another.":(val(L.jc[cur],t)>.02?"Circles: job centers.":"")||"";
+ const t=performance.now(),pr=cur>=0?val(FP[cur],t):0,jc=cur>=0?val(JC[cur],t):0;
+ document.getElementById("step").textContent=pr>.02?"Lines: where people who live in one area commute to work in another.":(jc>.02?"Gold dots: job centers.":"");
  requestAnimationFrame(frame)}
+window.__state=()=>({cur,jc:JC.map(o=>+val(o,performance.now()).toFixed(2)),fa:FA.map(o=>+val(o,performance.now()).toFixed(2)),fp:FP.map(o=>+val(o,performance.now()).toFixed(2))});
 // side panel and legend
 function spark(vals,idx,color){const ok=vals.filter(v=>v!=null),mn=Math.min(...ok),mx=Math.max(...ok),w=262,h=34,X=i=>6+i*(w-12)/(NY-1),Yv=v=>h-5-(v-mn)/((mx-mn)||1)*(h-10);
  let d="",pen=false;vals.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i)+" "+Yv(v);pen=true});const c=vals[idx];
@@ -150,16 +148,16 @@ function spark(vals,idx,color){const ok=vals.filter(v=>v!=null),mn=Math.min(...o
 const jcN=D.summary.map(s=>s.counts[2]);
 function updateSide(i){const w=D.wfh[i];
  document.getElementById("side").innerHTML=
- `<div class="h"><b>Job centers</b><div class="big">${jcN[i]}<small>tracts</small></div>${spark(jcN,i,PINK)}<p>Tracts with at least 1.25 jobs per employed resident.</p></div>`+
+ `<div class="h"><b>Job centers</b><div class="big">${jcN[i]}<small>tracts</small></div>${spark(jcN,i,GOLD)}<p>Tracts with at least 1.25 jobs per employed resident.</p></div>`+
  `<div class="h"><b>Commuting</b><div class="big">${D.cross_share[i].toFixed(1)}%<small>of in-region commutes cross a county line</small></div>${spark(D.cross_share,i,CYAN)}<p>Home and work both in the nine counties.</p></div>`+
  `<div class="h"><b>Remote work</b><div class="big">${w==null?"n/a":w.toFixed(1)+"%"}<small>${w==null?"no ACS 1-year for 2020":"of workers at home"}</small></div>${spark(D.wfh,i,"#b8f2a0")}<p>Average across counties.</p></div>`}
 const sizes=[1000,5000,20000],lr=sizes.map(jcRadius),mw=Math.max(...lr);
 document.getElementById("legend").innerHTML=
- `<div style="color:var(--mute);margin-bottom:4px">Circle = a job center. Bigger circle = more jobs located in the tract.</div>`+
- `<div class="row"><svg width="${mw*2*3+40}" height="${mw*2+6}">`+lr.map((r,k)=>`<circle cx="${mw+k*(mw*2)+ (k?12*k:0)}" cy="${mw+3}" r="${r}" fill="rgba(255,79,163,.3)" stroke="${PINK}"/>`).join("")+`</svg></div>`+
+ `<div style="color:var(--mute);margin-bottom:4px">Gold dot = a job center. Bigger dot = more jobs located in the tract. Where dots overlap, the gold gets stronger.</div>`+
+ `<div class="row"><svg width="${mw*6+40}" height="${mw*2+6}">`+lr.map((r,k)=>`<circle cx="${mw+k*(mw*2+14)}" cy="${mw+3}" r="${r}" fill="rgba(255,183,3,.55)"/>`).join("")+`</svg></div>`+
  `<div style="color:var(--mute);margin:-2px 0 6px">${sizes.map(s=>s.toLocaleString()).join(" · ")} jobs</div>`+
  `<div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="${CYAN}" stroke-width="2.5"/></svg>Commute crosses a county line</div>`+
- `<div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="${AMBER}" stroke-width="2.5"/></svg>Commute stays in one county</div>`+
+ `<div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="${WHITE}" stroke-width="2.5"/></svg>Commute stays in one county</div>`+
  `<div style="color:var(--mute)">Thicker line = more commuters. Lines run from home area to work area.</div>`;
 const dock=document.getElementById("dock");
 Y.forEach((y,i)=>{const b=document.createElement("button");b.textContent=y;b.onclick=()=>go(i);dock.appendChild(b)});
