@@ -124,30 +124,6 @@ def plot_county_estimates_by_category(panel):
     return save_figure(fig, "fig_h2_daytime_estimates_by_county_categories.png")
 
 
-def plot_remote_work(paired):
-    fig, ax = plt.subplots(figsize=(11.7, 6.3))
-    fig.subplots_adjust(left=0.105, right=0.96, top=0.81, bottom=0.18)
-    heading(fig, "Working from home increased across the comparison counties",
-            "Share of resident workers who reported working from home")
-    setup_axis(ax, "y")
-    rows = range(len(paired))
-    for year, offset, color, period in [
-        (PRE_COVID_YEAR, -0.17, BEFORE, "before COVID-19"),
-        (POST_YEAR, 0.17, AFTER, "after pandemic onset"),
-    ]:
-        bars = ax.bar([row + offset for row in rows], paired[year], width=0.31,
-                      color=color, label=f"{year} {period}")
-        ax.bar_label(bars, fmt="%.1f%%", padding=4, fontsize=9, color=INK)
-    labels = [county.replace(" ", "\n") for county in paired.index]
-    ax.set(xticks=rows, xticklabels=labels, ylim=(0, 30),
-           ylabel="Worked from home (% of resident workers)")
-    ax.yaxis.set_major_locator(MultipleLocator(5))
-    ax.yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
-    ax.legend(loc="upper left", frameon=False, labelcolor=INK, fontsize=9, ncol=2)
-    footer(fig, "Source  ACS 1-year B08301, worked from home (021E) divided by total resident workers (001E).")
-    return save_figure(fig, "fig_h2_remote_work_before_after.png")
-
-
 def plot_remote_work_by_category(paired):
     data = categorize_counties(paired.rename_axis("county_name").reset_index())
     counties_by_category = {
@@ -194,7 +170,6 @@ def main(categories_only=False):
         from src.visualization.plot_acs import plot_wfh_share
 
         print(plot_wfh_share(panel))
-        print(plot_remote_work(paired))
 
 
 if __name__ == "__main__":

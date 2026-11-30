@@ -163,7 +163,6 @@ os.environ["BAY_DATA_DIR"] = "/content/drive/My Drive/<folder containing raw/ an
 | `outputs/figures/fig_acs_wfh_share_by_county.png` | work-from-home share by county |
 | `outputs/figures/fig_h2_daytime_estimates_by_county_categories.png` | ACS and LODES county daytime estimates grouped by the 2023 gap |
 | `outputs/figures/fig_h2_remote_work_before_after_categories.png` | 2019 and 2023 work-from-home shares grouped by the 2023 daytime-estimate gap |
-| `outputs/figures/fig_h2_remote_work_before_after.png` | 2019 and 2023 work-from-home shares in county order |
 
 **Maps:** after `python -m src.main clean --extras`, call `add_water(ax, crs)` from `src.visualization.maps` after plotting the tracts, so the Bay, ocean and lakes show the same way on every map.
 
