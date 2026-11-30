@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area in Motion: the story in one map</title>
+<style>
+:root{--bg:#0a2540;--panel:rgba(10,20,34,.82);--line:rgba(255,255,255,.12);--ink:#eaf1f8;--mute:#93a4b8;--amber:#ff9f1c;--blue:#4ea8de}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#stage{position:relative;width:100%;height:100%;min-height:560px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas.drag{cursor:grabbing}
+.glass{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#title{left:16px;top:16px;max-width:330px;padding:14px 16px}
+#title h1{margin:0 0 4px;font-size:18px;letter-spacing:.2px}
+#title p{margin:0;color:var(--mute);font-size:12.5px}
+#year{font-size:64px;font-weight:700;line-height:1;margin:10px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+#caption{font-size:13px;min-height:2.8em}
+#side{right:16px;top:16px;width:300px;padding:12px 14px;max-height:calc(100% - 150px);overflow:auto}
+.h{margin:0 0 12px}
+.h:last-child{margin:0}
+.h b{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mute)}
+.h .big{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.h .big small{font-size:12px;font-weight:400;color:var(--mute);margin-left:6px}
+.h svg{display:block;width:100%;height:34px;margin-top:2px}
+.h p{margin:2px 0 0;font-size:12px;color:var(--mute)}
+#dock{left:50%;transform:translateX(-50%);bottom:16px;width:min(760px,calc(100% - 32px));padding:10px 14px}
+#dock .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}
+button[aria-pressed=true]{background:var(--amber);color:#1a1205;border-color:var(--amber);font-weight:600}
+#play{min-width:74px}
+input[type=range]{flex:1;min-width:150px;accent-color:var(--amber)}
+.modes{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.modes span{color:var(--mute);font-size:12px;margin-right:2px}
+#legend{left:16px;bottom:16px;padding:10px 12px;font-size:12px;display:none;max-width:250px}
+#tip{position:absolute;pointer-events:none;padding:8px 10px;font-size:12px;display:none;max-width:230px;z-index:5}
+#tip b{display:block;margin-bottom:2px}
+#foot{position:absolute;right:16px;bottom:78px;font-size:11px;color:var(--mute);max-width:300px;text-align:right}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ring{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #ff4fa3;margin-right:6px;vertical-align:-2px;box-sizing:border-box}
+.flash{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35);margin-right:6px;vertical-align:-1px}
+.lg{display:flex;align-items:center;margin:2px 0;color:var(--ink)}
+@media(min-width:1100px){#legend{display:block}}
+@media(max-width:900px){#side{display:none}#title{max-width:none;right:16px}#year{font-size:44px}#foot{display:none}}
+@media(prefers-reduced-motion:reduce){#play{display:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="Animated map of Bay Area census tracts, 2017 to 2023"></canvas>
+  <div id="title" class="glass">
+    <h1>Bay Area in Motion</h1>
+    <p>1,764 census tracts, 2017–2023. Each dot is a tract; pick what the dots show below. Dots <b>flash</b> when a tract moves to a new category. Nothing moves until you change the year.</p>
+    <div id="year">2017</div>
+    <div id="caption"></div>
+  </div>
+  <div id="side" class="glass"></div>
+  <div id="legend" class="glass"></div>
+  <div id="dock" class="glass">
+    <div class="row">
+      <button id="play" aria-label="Play or pause">Play</button>
+      <input id="slider" type="range" min="0" max="6" step="1" value="0" aria-label="Year">
+      <button id="arcs" aria-pressed="false">Commute flows</button>
+      <button id="reset">Reset view</button>
+    </div>
+    <div class="modes" id="modes"><span>Dots show</span></div>
+  </div>
+  <div id="tip" class="glass"></div>
+  <div id="foot">Sources: LEHD LODES 2017–2023, Vital Signs tract population, ACS 1-year. Net jobs = jobs in a tract minus employed residents of that tract. No ACS remote-work data for 2020. The uninhabited Farallon Islands tract is left out.</div>
+</div>
+<script>
+const D=/*__DATA__*/null;
+(()=>{
+const T=D.tracts,N=T.id.length,Y=D.years,NY=Y.length,RING="#ff4fa3";
+const f=x=>x>=1000?(x/1000).toFixed(1).replace(".0","")+"k":x;
+function bandNames(b,w){return [`Under ${f(b[0])} ${w}`,`${f(b[0])}–${f(b[1])}`,`${f(b[1])}–${f(b[2])}`,`${f(b[2])}–${f(b[3])}`,`Over ${f(b[3])}`]}
+const MODES=[
+ {key:"pop",label:"Population",cls:T.cls_pop,colors:["#35607f","#2a8fa0","#4fc3a1","#a8e08a","#f7f3b0"],names:bandNames(D.breaks.pop,"residents"),sizeLabel:"Dot size = residents"},
+ {key:"jobs",label:"Jobs",cls:T.cls_jobs,colors:["#3b4a8f","#5a6fd0","#8aa0ff","#b9c6ff","#f0f3ff"],names:bandNames(D.breaks.jobs,"jobs"),sizeLabel:"Dot size = jobs located in the tract"},
+ {key:"jc",label:"Job centers",cls:T.type,colors:["#7d8fa6","#9fb0c4","#ff4fa3"],names:["Bedroom community","Balanced area","Job center (jobs ≥ 1.25 × employed residents)"],sizeLabel:"Dot size = jobs located in the tract"},
+ {key:"net",label:"Net jobs",cls:T.cls_net,colors:["#2b6cb0","#4ea8de","#cfd8e3","#ffb74d","#ff7a00"],names:["Many more residents than jobs","More residents than jobs","Balanced","More jobs than residents","Many more jobs than residents"],sizeLabel:"Dot size = gap between jobs and residents"}
+];
+const q=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(p*(s.length-1))]};
+const REF={pop:q(T.pop.flat(),.99),jobs:q(T.wac.flat(),.99),jc:q(T.wac.flat(),.99),net:q(T.wac.map((r,i)=>r.map((v,j)=>Math.abs(v-T.rac[i][j]))).flat(),.99)};
+const sizeVal=(m,i,j)=>m.key==="net"?Math.abs(T.wac[i][j]-T.rac[i][j]):m.key==="pop"?T.pop[i][j]:T.wac[i][j];
+const cv=document.getElementById("c"),ctx=cv.getContext("2d");
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let W=0,H=0,dpr=1,dirty=true;
+const lonMin=Math.min(...T.lon),lonMax=Math.max(...T.lon),latMin=Math.min(...T.lat),latMax=Math.max(...T.lat);
+const cos0=Math.cos((latMin+latMax)/2*Math.PI/180);
+let view={k:1,cx:0,cy:0},home=null;
+const proj=(lon,lat)=>[(lon-(lonMin+lonMax)/2)*cos0*view.k+view.cx,-(lat-(latMin+latMax)/2)*view.k+view.cy];
+function fit(){const w=(lonMax-lonMin)*cos0,h=latMax-latMin,k=Math.min((W-80)/w,(H-200)/h);
+ view={k:k,cx:W/2+(W>900?-60:0),cy:H/2-20};home={...view}}
+function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;
+ cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);fit();dirty=true}
+window.addEventListener("resize",resize);
+let mode=0,pos=0,target=0,prev=0,posStart=0,tweenFrom=0,tweenT=1,playing=false,lastStep=0,pulseAt=-1e9,showArcs=false,hover=-1;
+const ANIM=1800;let wasAnim=false;
+function radius(m,i,p){const j0=Math.floor(p),j1=Math.min(NY-1,j0+1),fr=p-j0;
+ const a=sizeVal(m,i,j0),b=sizeVal(m,i,j1),v=a+(b-a)*fr;
+ return (1.3+(m.key==="pop"?3.6:5.2)*Math.sqrt(Math.min(v/REF[m.key],1.4)))*Math.pow(view.k/home.k,.35)}
+function drawOutlines(){
+ ctx.lineWidth=1.2;ctx.strokeStyle="rgba(170,200,230,.7)";ctx.fillStyle="#1c2836";
+ for(const c of D.outlines)for(const ring of c.rings){ctx.beginPath();
+  ring.forEach(([x,y],i)=>{const[p,q2]=proj(x,y);i?ctx.lineTo(p,q2):ctx.moveTo(p,q2)});ctx.closePath();ctx.fill();ctx.stroke()}}
+function drawLabels(){
+ {const[ox,oy]=proj(-123.55,37.35);ctx.fillStyle="rgba(150,190,230,.55)";ctx.font="italic 13px system-ui";ctx.textAlign="center";ctx.fillText("Pacific Ocean",ox,oy)}
+ ctx.fillStyle="rgba(215,228,242,.8)";ctx.font="11px system-ui";ctx.textAlign="center";
+ for(const [n,[x,y]] of Object.entries(D.centers)){const[p,q2]=proj(x,y);ctx.fillText(n.toUpperCase(),p,q2)}}
+function drawArcs(){
+ const j=Math.round(pos),list=D.corridors.map(c=>({c,v:c.flow[j]})).sort((a,b)=>b.v-a.v).slice(0,10),mx=Math.max(...D.corridors.flatMap(c=>c.flow));
+ ctx.save();ctx.lineCap="round";
+ for(const {c,v} of list){
+  const [x1,y1]=proj(...D.centers[c.from]),[x2,y2]=proj(...D.centers[c.to]);
+  const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,cx2=(x1+x2)/2-dy*.22,cy2=(y1+y2)/2+dx*.22;
+  ctx.strokeStyle="rgba(140,225,255,.6)";ctx.lineWidth=.8+v/mx*5;ctx.setLineDash([2,9]);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.quadraticCurveTo(cx2,cy2,x2,y2);ctx.stroke()}
+ ctx.restore();ctx.setLineDash([])}
+function animating(now){return tweenT<1||(now-pulseAt<ANIM&&!reduce)||playing}
+function frame(now){
+ if(tweenT<1){tweenT=Math.min(1,(now-tweenFrom)/(reduce?1:900));
+  const e=tweenT<.5?2*tweenT*tweenT:1-Math.pow(-2*tweenT+2,2)/2;pos=posStart+(target-posStart)*e}else pos=target;
+ if(playing&&now-lastStep>2200){lastStep=now;go((target+1)%NY)}
+ const anim=animating(now);if(!anim&&wasAnim)dirty=true;wasAnim=anim;
+ if(!anim&&!dirty){requestAnimationFrame(frame);return}
+ dirty=false;
+ ctx.clearRect(0,0,W,H);drawOutlines();
+ const m=MODES[mode],j=Math.round(pos),since=reduce?1:(now-pulseAt)/ANIM,live=since>=0&&since<1&&target!==prev;
+ // dots are translucent, so overlapping tracts build up colour; flash when the category changed
+ const jc=m.key==="jc";
+ for(let pass=0;pass<(jc?2:1);pass++)for(let i=0;i<N;i++){
+  const c=m.cls[i][j];if(jc&&((pass===1)!==(c===2)))continue;
+  const[x,y]=proj(T.lon[i],T.lat[i]);if(x<-20||y<-20||x>W+20||y>H+20)continue;
+  const r=radius(m,i,pos),col=m.colors[Math.max(0,c)];
+  ctx.globalAlpha=i===hover?1:(jc?(c===2?.8:.2):.4);ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();
+  if(live&&m.cls[i][target]!==m.cls[i][prev]){
+   const on=Math.max(0,Math.cos(since*Math.PI*5))*(1-since*.4);
+   ctx.globalAlpha=on*.9;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(x,y,r*1.15+1,0,6.283);ctx.fill();
+   ctx.globalAlpha=on*.5;ctx.lineWidth=1.2;ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(x,y,r+3+on*3,0,6.283);ctx.stroke()}
+  if(jc&&c===2&&live)for(let k=0;k<2;k++){const ph=since*1.25-k*.3;if(ph<0||ph>1)continue;
+   ctx.globalAlpha=(1-ph)*.6;ctx.lineWidth=1.3;ctx.strokeStyle=RING;ctx.beginPath();ctx.arc(x,y,r+3+ph*18,0,6.283);ctx.stroke()}}
+ ctx.globalAlpha=1;
+ drawLabels();if(showArcs)drawArcs();
+ requestAnimationFrame(frame)}
+function go(idx){idx=Math.max(0,Math.min(NY-1,idx));if(idx===target&&tweenT>=1)return;
+ prev=Math.round(pos);posStart=pos;target=idx;tweenFrom=performance.now();tweenT=0;pulseAt=performance.now();
+ document.getElementById("slider").value=idx;update(idx)}
+const S=D.summary,side=document.getElementById("side");
+function spark(vals,idx,color){const ok=vals.filter(v=>v!=null),mn=Math.min(...ok),mx=Math.max(...ok),w=270,h=34;
+ const X=i=>6+i*(w-12)/(NY-1),Yv=v=>h-5-(v-mn)/((mx-mn)||1)*(h-10);
+ let d="",pen=false;vals.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i)+" "+Yv(v);pen=true});
+ const cur=vals[idx];
+ return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" opacity=".85"/>`+
+  (cur!=null?`<circle cx="${X(idx)}" cy="${Yv(cur)}" r="4.5" fill="${color}"/>`:`<line x1="${X(idx)}" x2="${X(idx)}" y1="4" y2="${h-4}" stroke="${color}" stroke-dasharray="3 3"/>`)+`</svg>`}
+const wfhAvg=Y.map(y=>{const v=Object.values(D.county_stats[y]).map(c=>c.wfh).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b)/v.length:null});
+const topShare=D.earnings_share.map(r=>r[2]*100),lowShare=D.earnings_share.map(r=>r[0]*100),jc=S.map(s=>s.counts[2]);
+function caption(idx){
+ const s=S[idx];
+ if(idx===0)return `Starting point: ${s.counts[2]} job-center tracts (pink in the Job centers view). Press play or move the year.`;
+ const from=prev,m=MODES[mode];let flashes=0;
+ for(let i=0;i<N;i++)if(m.cls[i][idx]!==m.cls[i][from])flashes++;
+ let up=0,down=0;for(let i=0;i<N;i++){const a=T.type[i][from],b=T.type[i][idx];if(a!==2&&b===2)up++;if(a===2&&b!==2)down++}
+ return `Since ${Y[from]}: ${flashes} tracts moved to a new ${m.label.toLowerCase()} category (flashing dots). Job centers: ${up} new, ${down} dropped.`}
+function update(idx){
+ document.getElementById("year").textContent=Y[idx];
+ document.getElementById("caption").textContent=caption(idx);
+ const s=S[idx],w=wfhAvg[idx];
+ side.innerHTML=
+ `<div class="h"><b>H3 · Where jobs concentrate</b><div class="big">${s.counts[2]}<small>job-center tracts</small></div>${spark(jc,idx,RING)}<p>Tracts with at least 1.25 jobs per employed resident (pink in the Job centers view).</p></div>`+
+ `<div class="h"><b>H2 · Remote work</b><div class="big">${w==null?"n/a":w.toFixed(1)+"%"}<small>${w==null?"no ACS 1-year for 2020":"of workers at home"}</small></div>${spark(wfhAvg,idx,"#4cc9f0")}<p>Average across counties. Compare with the job-center count above.</p></div>`+
+ `<div class="h"><b>H1 · Earnings</b><div class="big">${topShare[idx].toFixed(1)}%<small>of jobs pay over $3,333 a month</small></div>${spark(topShare,idx,"#b8f2a0")}<p>${lowShare[idx].toFixed(1)}% pay $1,250 or less. Bands are fixed Census categories, not adjusted for inflation.</p></div>`+
+ `<div class="h"><b>Totals</b><div class="big">${(s.jobs/1e6).toFixed(2)}M<small>jobs · ${(s.pop/1e6).toFixed(2)}M residents</small></div></div>`;
+ dirty=true}
+const legend=document.getElementById("legend"),modes=document.getElementById("modes");
+function setMode(i){mode=i;[...modes.querySelectorAll("button")].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
+ const m=MODES[i];
+ legend.innerHTML=m.names.map((n,k)=>`<div class="lg"><span class="sw" style="background:${m.colors[k]}"></span>${n}</div>`).join("")+
+  `<div style="color:var(--mute);margin:6px 0 4px">${m.sizeLabel}</div>`+
+  `<div class="lg"><span class="flash"></span>Flashes when the dot's category changes</div>`;
+ document.getElementById("caption").textContent=caption(target);dirty=true}
+MODES.forEach((m,i)=>{const b=document.createElement("button");b.textContent=m.label;b.onclick=()=>setMode(i);modes.appendChild(b)});
+const pb=document.getElementById("play");
+document.getElementById("slider").oninput=e=>{playing=false;pb.textContent="Play";go(+e.target.value)};
+pb.onclick=()=>{playing=!playing;pb.textContent=playing?"Pause":"Play";lastStep=performance.now()-1500;dirty=true};
+document.getElementById("arcs").onclick=e=>{showArcs=!showArcs;e.target.setAttribute("aria-pressed",showArcs);dirty=true};
+document.getElementById("reset").onclick=()=>{view={...home};dirty=true};
+let drag=null;
+cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};cv.classList.add("drag");cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointerup",()=>{drag=null;cv.classList.remove("drag")});
+cv.addEventListener("pointermove",e=>{
+ if(drag){view.cx+=e.clientX-drag.x;view.cy+=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};dirty=true;return}
+ const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,j=Math.round(pos);let best=-1,bd=14*14;
+ for(let i=0;i<N;i++){const[x,y]=proj(T.lon[i],T.lat[i]);const d=(x-mx)**2+(y-my)**2;if(d<bd){bd=d;best=i}}
+ if(best!==hover)dirty=true;hover=best;const tip=document.getElementById("tip");
+ if(best<0){tip.style.display="none";return}
+ tip.innerHTML=`<b>Tract ${T.id[best]} · ${D.counties[T.county[best]]}</b>${D.types[T.type[best][j]]}<br>${T.pop[best][j].toLocaleString()} residents<br>${T.wac[best][j].toLocaleString()} jobs here, ${T.rac[best][j].toLocaleString()} employed residents<br><span style="color:var(--mute)">${Y[j]}</span>`;
+ tip.style.display="block";tip.style.left=Math.min(mx+14,W-250)+"px";tip.style.top=Math.max(8,my-10)+"px"});
+cv.addEventListener("pointerleave",()=>{if(hover>=0)dirty=true;hover=-1;document.getElementById("tip").style.display="none"});
+cv.addEventListener("wheel",e=>{e.preventDefault();const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+ const fz=Math.exp(-e.deltaY*.0015),k2=Math.max(home.k*.7,Math.min(home.k*30,view.k*fz)),g=k2/view.k;
+ view.cx=mx-(mx-view.cx)*g;view.cy=my-(my-view.cy)*g;view.k=k2;dirty=true},{passive:false});
+resize();setMode(0);update(0);requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

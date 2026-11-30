@@ -108,6 +108,23 @@ def run_analysis():
     wac_rac = load_wac_rac() if WAC_RAC_TRACTS.exists() else None
     acs = load_acs_county() if ACS_COUNTY.exists() else None
 
+
+    if wac_rac is not None:
+        from src.analysis.earnings_balance import write_tables
+        write_tables(wac_rac)
+        print("HF2a: annual, period mean and change tables saved")
+
+    if wac_rac is not None:
+        from src.analysis.job_centers import classify_job_centers
+
+        job_centers = classify_job_centers(wac_rac)
+        job_centers.to_csv(
+            TABLES_DIR / "ck1a_job_center_typology.csv",
+            index=False
+        )
+        print("CK1a: Job center typology saved")
+
+
     if "od_totals" in results:
         print("\n== Analysis: validation ==")
         if wac_rac is not None:
@@ -144,7 +161,7 @@ def run_analysis():
 
 # ---------------------------------------------------------------- 3. figures
 def run_figures(results):
-    from src.visualization import plot_od, plot_acs
+    from src.visualization import plot_h2, plot_od
     from src.visualization.plot_population_change import INPUT, plot_population_change
 
     print("\n== Figures ==")
@@ -154,10 +171,9 @@ def run_figures(results):
         print(plot_od.plot_top_corridors(results["corridors"]))
     if "tract_change" in results:
         print(plot_od.plot_tract_gain_loss(results["tract_change"], YEARS[0], YEARS[-1]))
-    if "county" in results:
-        print(plot_acs.plot_wfh_share(results["county"]))
-        print(plot_acs.plot_lodes_vs_acs(results["county"], YEARS[-1]))
-        print(plot_acs.plot_county_daytime_trend(results["county"]))
+    h2_panel = TABLES_DIR / "hy2a_county_2017_2023.csv"
+    if not missing(h2_panel, "HY2a county panel (build with python -m src.analysis.hy2a)"):
+        plot_h2.main()
 
 
 def main():

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bay Area in Motion</title>
+  <meta name="description" content="How commuting, job centers and daytime population changed across the nine Bay Area counties, 2017-2023.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site">
+    <div class="wrap">
+      <h1>Bay Area in Motion</h1>
+      <p>How commuting, job centers and daytime population changed across the nine Bay Area counties, 2017&ndash;2023.</p>
+      <p class="meta">Team 404: Static Not Found &middot; UC Berkeley CY PLAN 101 &middot; MTC mentor: Kaya Tollas</p>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="The Bay Area in motion: job centers and commutes, and where people live">
+    <div class="herotabs" role="tablist">
+      <button id="tab-jobs" role="tab" aria-selected="true" aria-controls="pane-jobs">Job centers and commutes</button>
+      <button id="tab-pop" role="tab" aria-selected="false" aria-controls="pane-pop">Where people live</button>
+    </div>
+    <div id="pane-jobs" role="tabpanel">
+      <iframe class="heroframe" src="maps/job_center_flows_map.html" title="Map of Bay Area job centers and commute flows with a year selector, 2017 to 2023" loading="eager"></iframe>
+      <p class="maplink wrap"><a href="maps/job_center_flows_map.html">Open full screen</a>. Pick a year: gold dots are job centers, then lines show where people who live in one area commute to work in another. Lines are the 320 largest flows between roughly 6 km grid cells each year, not every commute.</p>
+    </div>
+    <div id="pane-pop" role="tabpanel" hidden>
+      <iframe class="heroframe" data-src="maps/population_twinkle_map.html" title="Animated map of Bay Area census tract population from 2017 to 2023. Dots change size and colour with population." loading="lazy"></iframe>
+      <p class="maplink wrap"><a href="maps/population_twinkle_map.html">Open full screen</a>. This map plays on its own: dots grow, shrink and change colour as tracts gain or lose residents.</p>
+    </div>
+    <script>
+      (function () {
+        var tabs = [["tab-jobs", "pane-jobs"], ["tab-pop", "pane-pop"]];
+        tabs.forEach(function (pair) {
+          document.getElementById(pair[0]).addEventListener("click", function () {
+            tabs.forEach(function (other) {
+              var on = other[0] === pair[0];
+              document.getElementById(other[0]).setAttribute("aria-selected", on);
+              document.getElementById(other[1]).hidden = !on;
+            });
+            var frame = document.querySelector("#" + pair[1] + " iframe");
+            if (frame.dataset.src && !frame.src) { frame.src = frame.dataset.src; }
+          });
+        });
+      })();
+    </script>
+  </section>
+
+  <nav class="top" aria-label="Sections">
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#data">Data &amp; methods</a></li>
+      <li><a href="#remote-work">Remote work &amp; daytime population</a></li>
+      <li><a href="#job-centers">Job centers</a></li>
+      <li><a href="#earnings">Earnings bands</a></li>
+      <li><a href="#maps">Interactive maps</a></li>
+      <li><a href="#scale">Scale (MAUP)</a></li>
+      <li><a href="#limits">Limits</a></li>
+      <li><a href="#conclusion">Conclusion</a></li>
+      <li><a href="#team">Team</a></li>
+    </ul>
+  </nav>
+
+  <main id="main">
+
+    <section id="overview">
+      <h2>Overview</h2>
+      <p class="lede">Remote work changed where people spend the working day. We ask how that shows up in the Bay Area's jobs and commuting data, and how much the answer depends on the size of the area we look at.</p>
+      <p><strong>Research question.</strong> How did commuting patterns, job centers and daytime population change across the nine San Francisco Bay Area counties between 2017 and 2023, and how do the findings change with geographic scale (county, city and census tract)?</p>
+      <p>The counties are Alameda, Contra Costa, Marin, Napa, San Francisco, San Mateo, Santa Clara, Solano and Sonoma. Our results describe patterns in this region and period. They show association, not cause, and say nothing about individual workers.</p>
+      <!-- JZ6: replace this overview with the final intro (research question, why it matters, preview of findings). -->
+    </section>
+
+    <section id="data">
+      <h2>Data &amp; methods</h2>
+      <table>
+        <thead><tr><th>Source</th><th>What we use it for</th></tr></thead>
+        <tbody>
+          <tr><td>LEHD LODES version 8, workplace (WAC) and residence (RAC) area files, 2017&ndash;2023</td><td>Jobs located in a tract versus jobs held by its residents. Net jobs = WAC &minus; RAC. Earnings bands CE01&ndash;CE03.</td></tr>
+          <tr><td>LEHD LODES version 8, origin-destination (OD) files</td><td>Commuting flows between home and work tracts and counties.</td></tr>
+          <tr><td>American Community Survey (ACS) 1-year, county</td><td>Resident population, resident workers, workers by workplace and work from home. No standard 2020 release.</td></tr>
+          <tr><td>ACS 5-year, tract (2023)</td><td>Fixed tract resident population for tract-level daytime estimates.</td></tr>
+        </tbody>
+      </table>
+      <p>All analysis is in Python and reproducible from the <a href="https://github.com/jingjingzhang1/Bay-Area-in-Motion">GitHub repository</a>. Daytime population here is a commuting-based estimate: resident population plus jobs located in the area minus jobs held by its residents. It is not a count of people physically present.</p>
+      <!-- JZ6: add cleaning rules, alternatives considered and the spatial-unit justification. -->
+    </section>
+
+    <section id="remote-work">
+      <span class="tag">Hypothesis 2</span>
+      <h2>Remote work and daytime population</h2>
+      <p>Working from home rose in every county, and the two daytime-population estimates we can build (one from LODES jobs, one from ACS commuting) tell different stories in a few places. We look at both.</p>
+
+      <figure>
+        <img src="figures/fig_h2_remote_work_before_after_categories.png" alt="Paired 2019 and 2023 work-from-home shares for ten counties, grouped by their 2023 daytime-estimate gap." width="3041" height="1088">
+        <figcaption><strong>Working from home rose in every comparison county.</strong> Marin and San Francisco had the highest shares in 2023, at 26.3% and 24.4%. Source: ACS 1-year table B08301.</figcaption>
+      </figure>
+
+      <figure>
+        <img src="figures/fig_h2_daytime_estimates_by_county_categories.png" alt="Ten county panels grouped by their 2023 daytime-estimate gap, with ACS and LODES lines from 2017 through 2023." width="2318" height="2100">
+        <figcaption><strong>San Francisco had the largest gap in 2023.</strong> ACS estimated about 104,000 fewer people than LODES. Each panel has its own vertical scale. Both estimates require ACS resident population, which is unavailable in 2020. Sources: ACS 1-year and LEHD LODES v8.</figcaption>
+      </figure>
+
+      <figure>
+        <img src="figures/fig_acs_wfh_share_by_county.png" alt="Annual work-from-home shares for nine Bay Area counties and San Joaquin, with gaps where ACS estimates are missing." width="1820" height="1185">
+        <figcaption><strong>Work-from-home shares eased from their 2021 or 2022 highs in many counties.</strong> Shares remained above their 2019 levels in 2023. Source: ACS 1-year table B08301.</figcaption>
+      </figure>
+
+      <div class="caveat">
+        <p><strong>What this can show.</strong> The comparisons cover nine Bay Area counties and neighboring San Joaquin. The relationship is descriptive. The gap can reflect differences in how the sources count jobs and workers as well as changes in commuting.</p>
+      </div>
+      <!-- JZ5b/JZ6: add the final interpretation (meaning, caveat, follow-up) from HY2d. -->
+    </section>
+
+    <section id="job-centers">
+      <span class="tag">Hypothesis 1</span>
+      <h2>Job centers</h2>
+      <p>We classify census tracts by the ratio of jobs located there to jobs held by residents: job centers have clearly more jobs than resident workers, bedroom communities clearly fewer.</p>
+      <p>Baseline rule: a tract is a <strong>job center</strong> if its jobs-to-resident-workers ratio is at least 1.25, a <strong>bedroom community</strong> if it is at most 0.80, and a <strong>balanced area</strong> in between. Between 2017 and 2023, 134 of 1,765 tracts (7.6%) changed type: 33 stopped being job centers and 27 became job centers. See them on the <a href="#maps">interactive map</a>.</p>
+
+      <figure>
+        <img src="figures/fig_ck1b_job_center_sensitivity.png" alt="Line chart of the share of Bay Area census tracts classified as job centers each year from 2017 to 2023 under three threshold rules: lenient, baseline and strict. All three lines are nearly flat." width="2000" height="1200" loading="lazy">
+        <figcaption><strong>The share of job-center tracts barely changes, whatever threshold we use.</strong> Under the baseline rule it moves from 19.4% (343 tracts) in 2017 to 19.1% (337) in 2023. The lenient rule (1.10 / 0.90) gives 21.5% to 20.9% and the strict rule (1.50 / 0.67) gives 16.3% to 16.1%. The direction is the same in all three, a small decline, but the level depends on the rule we choose. Source: LEHD LODES8 WAC/RAC.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/fig_inbound_outbound_by_county.png" alt="Nine small line charts, one per county, of workers commuting in from and out to other Bay Area counties, 2017 to 2023. San Francisco has by far the largest inbound line; Contra Costa, Solano and Alameda send out more workers than they take in." width="1920" height="1680" loading="lazy">
+        <figcaption><strong>San Francisco still draws the most workers from other counties, but its inbound commuters were 4% lower in 2023 than in 2019.</strong> Its net inflow was about 191,000 workers in 2023. Contra Costa, Solano, Alameda and Sonoma send out more workers than they take in, and Santa Clara's inbound commuters rose 5% over the same period. Each panel has its own vertical scale. Source: LEHD LODES origin-destination files, main jobs, commutes with home and work both in the nine counties. LODES places remote workers at their employer's site.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/fig_ck2_concentration_trends.png" alt="Two line charts, 2017 to 2023: the share of jobs in the top 10% of census tracts, and an index of job concentration (HHI). Both peak in 2020 and end slightly above their 2019 levels." width="1800" height="1440" loading="lazy">
+        <figcaption><strong>Jobs did not become less concentrated after 2019.</strong> The top 10% of tracts held 59.5% of jobs in 2019 and 59.8% in 2023, with a peak of 60.4% in 2020. The concentration index (HHI) went from 44.5 to 44.8. The vertical scales are zoomed in, and the changes are all under 1.5 percentage points. Source: LEHD LODES8 WAC.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/fig_ck2_case_study_trends.png" alt="Line chart of workplace jobs in three case-study areas, Downtown San Francisco, Downtown San Jose and Dublin/Pleasanton, indexed so that 2019 equals 100. All three dip in 2020 and 2021 and return to about 100 by 2023." width="1800" height="1080" loading="lazy">
+        <figcaption><strong>Jobs in three case-study areas dipped in 2020&ndash;21 and recovered by 2023.</strong> Downtown San Francisco fell furthest, to about 89% of its 2019 level in 2021. By 2023 all three were within about 0.5% of 2019: Downtown San Francisco &minus;0.1%, Downtown San Jose +0.5%, Dublin/Pleasanton +0.3%. The areas are approximate groups of tracts, not official downtown boundaries. Source: LEHD LODES8 WAC.</figcaption>
+      </figure>
+      <div class="caveat">
+        <p><strong>What this cannot show.</strong> LODES records where employers report jobs, not where people spend the day, so these results say little about remote work directly. Regional figures can also hide large changes in single neighborhoods.</p>
+      </div>
+    </section>
+
+    <section id="earnings">
+      <span class="tag">Hypothesis 3</span>
+      <h2>Earnings bands</h2>
+      <p>LODES splits jobs into three nominal monthly earnings bands: up to $1,250, $1,251 to $3,333, and over $3,333. We compare how the balance of jobs and resident workers changed in each band before, during and after COVID.</p>
+      <div class="placeholder">
+        <p><strong>Coming:</strong> net jobs by earnings band for the region and each county, with dot size showing worker population.</p>
+        <p class="who">Owner: Happy &middot; due Dec 1</p>
+      </div>
+      <!-- JZ5b: embed HF2b figures once merged. -->
+    </section>
+
+    <section id="maps">
+
+      <h2>Interactive maps</h2>
+      <p>Use the slider to move between years. Each map also has a link to open it full screen. The job-center and commute map and the population map are at the top of the page.</p>
+
+      <h3>Net jobs by census tract, 2017&ndash;2023</h3>
+      <p>Orange tracts host more jobs than their residents hold; blue tracts house residents who hold more jobs than local workplaces host. Press Play to step through the years. The color classes (800, 1,900 and 2,900 jobs) are fixed across all years, so colors can be compared from year to year. Between 2017 and 2023, 41 tracts went from a workplace surplus to a residence surplus and 39 went the other way.</p>
+      <iframe class="mapframe" src="maps/hf4_net_jobs_animated.html" title="Animated map of net jobs (jobs at workplaces minus jobs held by residents) by census tract, 2017 to 2023" loading="lazy"></iframe>
+      <p class="maplink"><a href="maps/hf4_net_jobs_animated.html">Open the net jobs map full screen</a></p>
+
+      <h3>Job-center classification by census tract</h3>
+      <p>Tracts are colored as job center, balanced area or bedroom community for the selected year. Tick the box to highlight the 134 tracts whose classification changed between 2017 and 2023. Click a tract for its details.</p>
+      <iframe class="mapframe" src="maps/job_center_classification.html" title="Interactive map of job-center classification by census tract with a year slider" loading="lazy"></iframe>
+      <p class="maplink"><a href="maps/job_center_classification.html">Open the job-center map full screen</a></p>
+      <div class="caveat">
+        <p><strong>Reading the maps.</strong> Net jobs counts the location of jobs, not people physically present. Large rural tracts look prominent even when few people live or work there.</p>
+      </div>
+    </section>
+
+    <section id="scale">
+      <h2>Does the scale change the answer?</h2>
+      <p>The same job data can look very different depending on the boundaries we choose. This is the Modifiable Areal Unit Problem (MAUP). We compare net-job change at county, city and census-tract level, and avoid reading tract results as claims about individual residents (the ecological fallacy).</p>
+      <figure>
+        <img src="figures/fig_ck3_maup_scale_comparison.png" alt="Bar chart of the median absolute change in net jobs, 2017 to 2023, at three scales: 170 jobs per census tract, 780 per city and 17,478 per county." width="1800" height="1000" loading="lazy">
+        <figcaption><strong>The size of the unit changes how big the numbers look.</strong> The median change in net jobs is 170 jobs per tract, 780 per city and 17,478 per county. Larger areas naturally have larger counts, so these values show unit size, not impact, and are not directly comparable. County and tract totals both sum to +101,195. The city total is +97,470, probably because the 101 cities do not cover all unincorporated areas (this is still being checked). Source: LEHD LODES8 WAC/RAC.</figcaption>
+      </figure>
+      <div class="caveat">
+        <p><strong>Ecological fallacy.</strong> A tract gaining jobs does not mean every resident living there has more job opportunities. We use all three scales because each answers a different question.</p>
+      </div>
+    </section>
+
+    <section id="limits">
+      <h2>Limits and missing data</h2>
+      <ul>
+        <li>No standard ACS 1-year release exists for 2020, so 2020 is a gap in every ACS-based series.</li>
+        <li>Napa's resident-worker estimates are missing in 2021&ndash;22.</li>
+        <li>Water-only and very small tracts are flagged or left blank where counts are unstable.</li>
+        <li>LODES counts jobs by employer address. It does not show where people actually work, which matters most for remote work.</li>
+      </ul>
+      <p>The full write-up gives the number of records affected, the type of missing data, the direction of any bias and how each case was handled: <a href="https://github.com/jingjingzhang1/Bay-Area-in-Motion/blob/main/docs/missing_data.md">missing and dark data</a>.</p>
+    </section>
+
+    <section id="conclusion">
+      <h2>Conclusion</h2>
+      <div class="placeholder">
+        <p>The conclusion answers the research question directly, with qualifications. It is written after the content freeze on Wed Dec 2.</p>
+        <p class="who">Owner: Jingjing, from everyone's sections</p>
+      </div>
+    </section>
+
+    <section id="team">
+      <h2>Team</h2>
+      <p>Team 404: Static Not Found &mdash; Jingjing Zhang, Hanzhen Yu, Happy Feng and Chiahao Ku. UC Berkeley CY PLAN 101, fall 2026. Mentor: Kaya Tollas, Metropolitan Transportation Commission (MTC).</p>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Data: LEHD LODES version 8 (U.S. Census Bureau) and American Community Survey. Code and data notes: <a href="https://github.com/jingjingzhang1/Bay-Area-in-Motion">GitHub</a>.</p>
+      <p>UC Berkeley CY PLAN 101 &middot; Team 404: Static Not Found</p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area in Motion: population, 2017 to 2023</title>
+<style>
+:root{--bg:#0a2540;--panel:rgba(10,20,34,.82);--line:rgba(255,255,255,.12);--ink:#eaf1f8;--mute:#93a4b8;--amber:#ff9f1c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#stage{position:relative;width:100%;height:100%;min-height:520px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas.drag{cursor:grabbing}
+.glass{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#title{left:16px;top:16px;max-width:340px;padding:14px 16px}
+#title h1{margin:0 0 4px;font-size:18px}
+#title p{margin:0;color:var(--mute);font-size:12.5px}
+#year{font-size:64px;font-weight:700;line-height:1;margin:10px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+#caption{font-size:13px;min-height:3em}
+#ticks{display:flex;gap:6px;margin-top:8px}
+#ticks i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.18)}
+#ticks i.on{background:var(--amber)}
+#legend{left:16px;bottom:16px;padding:10px 12px;font-size:12px}
+.lg{display:flex;align-items:center;margin:2px 0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.flash{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35);margin-right:6px}
+#pause{right:16px;bottom:16px;padding:6px 12px;cursor:pointer;color:var(--ink);font:inherit}
+#foot{position:absolute;right:16px;top:16px;max-width:260px;text-align:right;font-size:11px;color:var(--mute)}
+@media(max-width:700px){#foot{display:none}#year{font-size:44px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="Animated map of Bay Area census tract population, 2017 to 2023"></canvas>
+  <div id="title" class="glass">
+    <h1>Where Bay Area residents live</h1>
+    <p>Each dot is a census tract. Dot size and colour show how many people live there. Watch the dots change as the years go by.</p>
+    <div id="year">2017</div>
+    <div id="caption"></div>
+    <div id="ticks"></div>
+  </div>
+  <div id="legend" class="glass"></div>
+  <button id="pause" class="glass" aria-label="Pause or resume the animation">Pause</button>
+  <div id="foot">Source: Vital Signs tract population (MTC), 2017–2023. Drag to pan, scroll to zoom. The uninhabited Farallon Islands tract is left out.</div>
+</div>
+<script>
+const D=/*__DATA__*/null;
+(()=>{
+/*__SHARED__*/
+const N=D.lon.length,Y=D.years,NY=Y.length;
+const COLORS=["#35607f","#2a8fa0","#4fc3a1","#a8e08a","#f7f3b0"];
+const f=x=>x>=1000?(x/1000).toFixed(1).replace(".0","")+"k":x;
+const b=D.breaks,NAMES=[`Under ${f(b[0])}`,`${f(b[0])}–${f(b[1])}`,`${f(b[1])}–${f(b[2])}`,`${f(b[2])}–${f(b[3])}`,`Over ${f(b[3])}`];
+const REF=quantile(D.pop.flat(),.99);
+const phase=Array.from({length:N},(_,i)=>(i*2654435761%1000)/1000*6.283),rate=Array.from({length:N},(_,i)=>.0012+((i*40503)%100)/100*.002);
+const STEP=2600,TWEEN=700;
+let idx=0,prev=0,t0=performance.now(),playing=!reduce,pos=0,pulseAt=t0;
+document.getElementById("legend").innerHTML=NAMES.map((n,k)=>`<div class="lg"><span class="sw" style="background:${COLORS[k]}"></span>${n} residents</div>`).join("")+
+ `<div style="color:var(--mute);margin:6px 0 4px">Bigger dot = more residents</div>`;
+const ticks=document.getElementById("ticks");Y.forEach(()=>ticks.appendChild(document.createElement("i")));
+function setYear(i,now){prev=idx;idx=i;pulseAt=now;t0=now;
+ document.getElementById("year").textContent=Y[i];
+ [...ticks.children].forEach((el,k)=>el.classList.toggle("on",k<=i));
+ let n=0;if(i!==prev)for(let k=0;k<N;k++)if(D.cls[k][i]!==D.cls[k][prev])n++;
+ const total=(D.summary[i].pop/1e6).toFixed(2);
+ document.getElementById("caption").textContent=i===0?`${total}M residents across ${N.toLocaleString()} tracts.`:
+  `${total}M residents. ${n} tracts moved to a new population group since ${Y[prev]}.`;
+ dirty=true}
+function radius(i,p){const j0=Math.floor(p),j1=Math.min(NY-1,j0+1),fr=p-j0,v=D.pop[i][j0]+(D.pop[i][j1]-D.pop[i][j0])*fr;
+ return(1.3+4.2*Math.sqrt(Math.min(v/REF,1.4)))*zoomScale()}
+function frame(now){
+ if(playing&&now-t0>STEP)setYear((idx+1)%NY,now);
+ const tw=clamp01((now-t0)/TWEEN),e=ease(tw);pos=idx===prev?idx:prev+(idx-prev)*e;
+ if(idx===0&&prev!==0&&tw<1)pos=prev+(idx-prev)*e; // wrap-around: shrink back smoothly
+ ctx.clearRect(0,0,W,H);drawLand();
+ const since=(now-pulseAt)/1500,live=since>=0&&since<1&&idx>prev;
+ const order=[...Array(N).keys()].sort((a,c)=>D.pop[a][idx]-D.pop[c][idx]);
+ for(const i of order){
+  const[x,y]=proj(D.lon[i],D.lat[i]);if(x<-20||y<-20||x>W+20||y>H+20)continue;
+  const r=radius(i,pos),a=D.cls[i][prev],bq=D.cls[i][idx],col=tw<1?mix(COLORS[a],COLORS[bq],e):COLORS[bq];
+  const twk=1;
+  ctx.globalAlpha=.5*twk;ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();
+ }
+ ctx.globalAlpha=1;drawLabels();requestAnimationFrame(frame)}
+document.getElementById("pause").onclick=e=>{playing=!playing;e.target.textContent=playing?"Pause":"Play";t0=performance.now()-(playing?TWEEN:0)};
+resize();setYear(0,performance.now());if(reduce){document.getElementById("pause").textContent="Play"}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

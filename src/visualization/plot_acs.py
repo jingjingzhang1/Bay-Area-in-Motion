@@ -10,9 +10,11 @@ set_chart_style()
 def plot_wfh_share(county, highlight="San Francisco", name="fig_acs_wfh_share_by_county.png"):
     """Work-from-home share by county over time, with one county highlighted."""
     fig, ax = plt.subplots(figsize=(10, 6))
-    for county_name, rows in county.dropna(subset=["work_from_home_pct"]).groupby("county_name"):
+    years = range(int(county["year"].min()), int(county["year"].max()) + 1)
+    for county_name, rows in county.groupby("county_name"):
+        share = rows.set_index("year")["work_from_home_pct"].reindex(years)
         main = county_name == highlight
-        ax.plot(rows["year"], rows["work_from_home_pct"], marker="o",
+        ax.plot(years, share, marker="o",
                 lw=3 if main else 1.5, alpha=1 if main else 0.75,
                 color="#c74936" if main else None, label=county_name, zorder=4 if main else 2)
     years = sorted(county["year"].unique())
