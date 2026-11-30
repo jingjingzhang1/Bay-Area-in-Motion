@@ -17,6 +17,7 @@ SITE_FIGURES = [
     "fig_ck2_concentration_trends.png",
     "fig_ck2_case_study_trends.png",
     "fig_ck3_maup_scale_comparison.png",
+    "fig_inbound_outbound_by_county.png",
 ]
 # The job-center map is written straight into docs/maps/ by its own script.
 SITE_MAPS = ["hf4_net_jobs_animated.html", "hero_map.html"]
