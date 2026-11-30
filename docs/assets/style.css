@@ -71,3 +71,8 @@ footer .wrap { max-width: 62rem; margin: 0 auto; }
 
 .mapframe { display: block; width: 100%; height: 70vh; min-height: 420px; border: 1px solid var(--line); border-radius: 6px; background: var(--wash); }
 .maplink { margin: .5rem 0 1.5rem; font-size: .95rem; }
+
+.hero { background: #07101c; }
+.heroframe { display: block; width: 100%; height: min(88vh, 860px); min-height: 560px; border: 0; background: #07101c; }
+.hero .maplink { margin: 0; padding: .6rem 1.25rem; color: #c8d4e2; max-width: 62rem; margin-inline: auto; }
+.hero .maplink a { color: #ffb74d; }
