@@ -19,7 +19,7 @@ class HeroMapTest(unittest.TestCase):
     def test_every_tract_has_every_year(self):
         t = self.data["tracts"]
         n = len(t["id"])
-        self.assertEqual(n, 1765)
+        self.assertEqual(n, 1764)  # 1,765 tracts minus the uninhabited Farallon Islands tract
         self.assertEqual(len(set(t["id"])), n)
         for key in ["pop", "wac", "rac", "type", "flip", "cls_pop", "cls_jobs", "cls_net"]:
             self.assertEqual(len(t[key]), n)
@@ -34,7 +34,7 @@ class HeroMapTest(unittest.TestCase):
 
     def test_summary_counts_add_up(self):
         for item in self.data["summary"]:
-            self.assertEqual(sum(item["counts"]), 1765)
+            self.assertEqual(sum(item["counts"]), 1764)
 
     def test_page_is_self_contained(self):
         html = hero_map.OUTPUT.read_text()
