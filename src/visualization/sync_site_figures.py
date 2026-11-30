@@ -12,7 +12,7 @@ from src.utils.config import FIGURES_DIR, OUTPUT_DIR, PROJECT_ROOT
 SITE_FIGURES = [
     "fig_h2_remote_work_before_after_categories.png",
     "fig_h2_daytime_estimates_by_county_categories.png",
-    "fig_acs_wfh_share_by_county.png",
+    "fig_acs_wfh_share_by_county_categories.png",
     "fig_ck1b_job_center_sensitivity.png",
     "fig_ck2_concentration_trends.png",
     "fig_ck2_case_study_trends.png",

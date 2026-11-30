@@ -160,7 +160,7 @@ os.environ["BAY_DATA_DIR"] = "/content/drive/My Drive/<folder containing raw/ an
 | `outputs/tables/daytime_tract_net_change_2017_2023.csv` | change in net jobs per tract |
 | `outputs/figures/fig_od_top_corridors_by_year.png` | top commuting corridors, 2017–2023 |
 | `outputs/figures/fig_lodes_tract_gain_loss.png` | tracts with the largest gain and loss in net jobs |
-| `outputs/figures/fig_acs_wfh_share_by_county.png` | work-from-home share by county |
+| `outputs/figures/fig_acs_wfh_share_by_county_categories.png` | annual work-from-home shares grouped by the 2023 daytime-estimate gap |
 | `outputs/figures/fig_h2_daytime_estimates_by_county_categories.png` | ACS and LODES county daytime estimates grouped by the 2023 gap |
 | `outputs/figures/fig_h2_remote_work_before_after_categories.png` | 2019 and 2023 work-from-home shares grouped by the 2023 daytime-estimate gap |
 

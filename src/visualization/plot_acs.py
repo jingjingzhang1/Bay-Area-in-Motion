@@ -1,37 +1,10 @@
-"""County ACS charts: work-from-home share and LODES vs ACS daytime proxies."""
+"""County ACS charts: LODES vs ACS daytime proxies."""
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 
 from src.utils.helpers import set_chart_style, add_caption, save_figure
 
 set_chart_style()
-
-
-def plot_wfh_share(county, highlight="San Francisco", name="fig_acs_wfh_share_by_county.png"):
-    """Work-from-home share by county over time, with one county highlighted."""
-    fig, ax = plt.subplots(figsize=(10, 6))
-    years = range(int(county["year"].min()), int(county["year"].max()) + 1)
-    for county_name, rows in county.groupby("county_name"):
-        share = rows.set_index("year")["work_from_home_pct"].reindex(years)
-        main = county_name == highlight
-        ax.plot(years, share, marker="o",
-                lw=3 if main else 1.5, alpha=1 if main else 0.75,
-                color="#c74936" if main else None, label=county_name, zorder=4 if main else 2)
-    years = sorted(county["year"].unique())
-    geography = (
-        "Bay Area counties and San Joaquin"
-        if "San Joaquin" in set(county["county_name"]) else "Bay Area county"
-    )
-    ax.set_title(f"Work-from-home share by {geography}, {years[0]}-{years[-1]}")
-    ax.set_xlabel("Year")
-    ax.set_ylabel("Workers who worked from home (% of resident workers)")
-    ax.set_xticks(years)
-    ax.axvspan(2019.75, 2020.25, color="#e5e7eb", alpha=0.65, zorder=0)
-    ax.grid(alpha=0.2)
-    ax.legend(loc="upper left", ncol=3, fontsize=8, frameon=False)
-    add_caption(fig, "Source: ACS 1-year B08301. No standard 2020 ACS 1-year release (shaded); "
-                     "Napa 2021-2022 not published. No values are interpolated.")
-    return save_figure(fig, name)
 
 
 def plot_lodes_vs_acs(county, year, name="fig_acs_lodes_vs_acs_daytime.png"):

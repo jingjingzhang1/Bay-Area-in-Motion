@@ -132,7 +132,7 @@ def plot_remote_work_by_category(paired):
     }
     fig, axes = plt.subplots(
         1, 3, figsize=(16, 5.7), sharey=True,
-        gridspec_kw={"width_ratios": [3, 2, 6]},
+        gridspec_kw={"width_ratios": [len(counties_by_category[group]) for group in CATEGORY_ORDER]},
     )
     fig.subplots_adjust(left=0.08, right=0.98, top=0.77, bottom=0.22, wspace=0.24)
     heading(fig, "Working from home before and after COVID-19 onset",
@@ -148,8 +148,10 @@ def plot_remote_work_by_category(paired):
                             color=AFTER, label=f"{POST_YEAR}")
         ax.bar_label(before_bars, fmt="%.1f%%", padding=2, fontsize=7, color=INK)
         ax.bar_label(after_bars, fmt="%.1f%%", padding=2, fontsize=7, color=INK)
-        ax.set_title(category, color=CATEGORY_COLORS[category], weight="bold", fontsize=11)
+        title = category.replace(" (standalone)", "\n(standalone)")
+        ax.set_title(title, color=CATEGORY_COLORS[category], weight="bold", fontsize=11)
         ax.set_xticks(list(positions), [county.replace(" ", "\n") for county in counties], fontsize=8)
+        ax.set_xlim(-0.5, len(counties) - 0.5)
         ax.set_ylim(0, 32)
         ax.yaxis.set_major_locator(MultipleLocator(5))
         ax.yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
@@ -162,20 +164,50 @@ def plot_remote_work_by_category(paired):
     return save_figure(fig, "fig_h2_remote_work_before_after_categories.png")
 
 
-def main(categories_only=False):
+def plot_wfh_share_by_category(panel):
+    data = categorize_counties(panel)
+    fig, axes = plt.subplots(1, 3, figsize=(14, 6), sharex=True, sharey=True)
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.73, bottom=0.27, wspace=0.17)
+    heading(fig, "Work-from-home share by county category",
+            "The same 2023 daytime-estimate groups on a shared percentage scale.")
+    styles = [
+        ("#0072b2", "o"), ("#007d64", "s"), ("#a64200", "^"),
+        ("#99468a", "D"), ("#6753a3", "P"), ("#6b6130", "v"),
+    ]
+    for ax, category in zip(axes, CATEGORY_ORDER):
+        counties = data.loc[data["category"].eq(category)].groupby("county_name")
+        setup_axis(ax, "y")
+        ax.axvspan(2019.65, 2020.35, color="#edf1f3", zorder=0)
+        for (county, county_rows), (color, marker) in zip(counties, styles):
+            share = county_rows.set_index("year")["work_from_home_pct"].reindex(YEARS)
+            if county == "San Francisco":
+                color = CATEGORY_COLORS[category]
+            ax.plot(YEARS, share, marker=marker, markersize=4, linewidth=1.9,
+                    color=color, label=county)
+        ax.set_title(category, loc="left", color=CATEGORY_COLORS[category],
+                     weight="bold", fontsize=11)
+        ax.legend(loc="upper left", bbox_to_anchor=(0, -0.14), ncol=2,
+                  frameon=False, fontsize=9, labelcolor=INK)
+    axes[0].set(ylabel="Worked from home (% of resident workers)",
+                xticks=YEARS, ylim=(0, None))
+    axes[0].yaxis.set_major_locator(MultipleLocator(5))
+    axes[0].yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
+    footer(fig, "Source  ACS 1-year B08301. No standard 2020 estimates. Napa is also missing in 2021 and 2022.")
+    return save_figure(fig, "fig_acs_wfh_share_by_county_categories.png")
+
+
+def main():
     panel, paired = load_comparison()
     print(plot_county_estimates_by_category(panel))
     print(plot_remote_work_by_category(paired))
-    if not categories_only:
-        from src.visualization.plot_acs import plot_wfh_share
-
-        print(plot_wfh_share(panel))
+    print(plot_wfh_share_by_category(panel))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--categories-only", action="store_true",
-        help="Create only the two category charts.",
+        help="Generate the categorized H2 figures (also the default).",
     )
-    main(categories_only=parser.parse_args().categories_only)
+    parser.parse_args()
+    main()

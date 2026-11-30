@@ -54,17 +54,17 @@ Use 2019 county-to-county commuting flows to measure which counties sent the lar
 
 ## Final figures
 
-### Figure 1 — Annual work-from-home share by county
+### Figure 1 — Annual work-from-home share by county category
 
-![Annual ACS work-from-home shares in the nine Bay Area counties and San Joaquin](../outputs/figures/fig_acs_wfh_share_by_county.png)
+![Annual ACS work-from-home shares in three panels grouped by the 2023 daytime-estimate gap](../outputs/figures/fig_acs_wfh_share_by_county_categories.png)
 
-The series covers 2017–2023. The lines break in 2020, when the standard ACS 1-year release was unavailable, and in 2021–2022 for Napa. Each share is the B08301 work-from-home count divided by all resident workers age 16 and older.
+The three panels share a percentage scale and show annual trends from 2017 to 2023. The lines break in 2020, when the standard ACS 1-year release was unavailable, and in 2021–2022 for Napa. Each share is the B08301 work-from-home count divided by all resident workers age 16 and older.
 
 ### Figure 2 — Daytime estimates by county category
 
 ![ACS and LODES daytime estimates for ten counties grouped by their 2023 gap](../outputs/figures/fig_h2_daytime_estimates_by_county_categories.png)
 
-The panels use separate vertical scales. The 2023 gap defines the fixed groups used in Figures 2 and 3. Alameda, San Mateo, and Santa Clara have lower ACS estimates than LODES. Contra Costa, Marin, Napa, San Joaquin, Solano, and Sonoma have higher ACS estimates. San Francisco has its own group because its 2023 gap was substantially larger.
+The panels use separate vertical scales. The 2023 gap defines the fixed groups used in all three figures. Alameda, San Mateo, and Santa Clara have lower ACS estimates than LODES. Contra Costa, Marin, Napa, San Joaquin, Solano, and Sonoma have higher ACS estimates. San Francisco has its own group because its 2023 gap was substantially larger.
 
 ### Figure 3 — Work from home in 2019 and 2023 by county category
 
@@ -78,7 +78,7 @@ The same years and vertical scale apply to all three groups, so the change in wo
 | --- | --- |
 | [Processed Bay Area ACS 1-year county estimates](../data/processed/acs1_county_2017_2024.csv) and [San Joaquin ACS source tables](../data/raw/acs/san_joaquin/) | `B01003_001E` supplies resident population for both daytime estimates. The ACS estimate adds workplace workers (`B08604_001E`) and subtracts resident workers (`B08301_001E`). Work-from-home share uses `B08301_021E / B08301_001E`. The San Joaquin loader reads the same fields from the county's downloaded ACS files. |
 | [Census LEHD LODES v8](https://lehd.ces.census.gov/data/) and [local raw files](../data/raw/lodes/) | Statewide WAC and RAC tables (`S000`, `JT01`) supply primary job counts (`C000`) by workplace and residence for 2017–2023. The Bay Area aggregation uses county IDs in the official block crosswalk. San Joaquin uses county prefix `06077` on the workplace and residence block IDs. |
-| [HY2a county panel](../outputs/tables/hy2a_county_2017_2023.csv) | All three figures and the county comparisons use this 70-row panel with one row per county and year. The grouped chart uses the 2019 and 2023 work-from-home shares from the annual series. |
+| [HY2a county panel](../outputs/tables/hy2a_county_2017_2023.csv) | All three figures and the county comparisons use this 70-row panel with one row per county and year. The before-and-after chart uses the 2019 and 2023 work-from-home shares from the annual series. |
 | [Ten-county daytime table](../outputs/tables/daytime_county_with_san_joaquin.csv) and [merged daytime table](../data/processed/bay_area_daytime_population_merged.csv) | The first table uses the standard county schema for 2017–2023. The merged table adds five San Joaquin rows for its existing years, 2018–2019 and 2021–2023. |
 | [County commuting corridors](../outputs/tables/od_top_county_corridors.csv) | The 2019 LODES primary-job counts link home counties to recorded workplace counties and provide context for Alameda's mixed role. |
 
