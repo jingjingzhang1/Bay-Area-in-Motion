@@ -80,13 +80,13 @@ This uses ACS 1-year B08301 for each county-year, including San Joaquin. The cha
 
 ## New category views
 
-These are separate charts; Figures 1–4 and their existing PNGs are unchanged. Each uses the same fixed county grouping:
+These are separate category charts; the original county charts remain available. Each uses the same fixed county grouping:
 
 - **ACS below LODES:** Alameda, San Mateo, and Santa Clara.
 - **San Francisco (standalone):** San Francisco only.
 - **ACS above LODES:** Contra Costa, Marin, Napa, Solano, Sonoma, and San Joaquin.
 
-The group names are the requested categories, not a year-by-year classification: individual county gaps can cross zero over time. Category colors and labels are consistent across all four new charts.
+For counties other than San Francisco, the groups are assigned from the sign of the **2023 ACS-minus-LODES gap**: a negative gap is “ACS below LODES,” and a positive gap is “ACS above LODES.” San Francisco is kept in its own group even though its 2023 gap is negative. Membership is fixed across years, so a county can have a different gap sign in an earlier year. For example, Santa Clara's gap was **+10,339 in 2019** but **−27,187 in 2023**, so it belongs to “ACS below LODES” based on the 2023 value. Category colors and labels are consistent across all four new charts.
 
 To generate just these four new files without rewriting existing figures, run `python -m src.visualization.plot_h2 --categories-only` from the repository root.
 

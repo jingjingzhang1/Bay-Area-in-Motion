@@ -48,7 +48,7 @@ COUNTY_MARKERS = dict(zip(
 
 
 def categorize_counties(frame):
-    """Assign the requested fixed ACS-minus-LODES grouping to each county."""
+    """Apply the fixed groups based on each county's 2023 ACS-minus-LODES sign."""
     unknown = set(frame["county_name"].dropna()) - set(COUNTY_CATEGORIES)
     if unknown:
         raise ValueError(f"No ACS-LODES category is defined for: {sorted(unknown)}")
@@ -355,7 +355,6 @@ def main():
     for path in [
         plot_acs.plot_wfh_share(acs),
         plot_acs.plot_lodes_vs_acs(panel, POST_YEAR),
-        plot_acs.plot_county_daytime_trend(panel),
     ]:
         print(path)
     for path in plot_category_figures(panel, paired, acs):
