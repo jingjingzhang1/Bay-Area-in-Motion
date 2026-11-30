@@ -92,11 +92,23 @@
       <span class="tag">Hypothesis 1</span>
       <h2>Job centers</h2>
       <p>We classify census tracts by the ratio of jobs located there to jobs held by residents: job centers have clearly more jobs than resident workers, bedroom communities clearly fewer.</p>
-      <div class="placeholder">
-        <p><strong>Coming:</strong> the tract classification, how sensitive it is to the threshold, which tracts changed type between 2017 and 2023, and how job concentration changed before, during and after COVID.</p>
-        <p class="who">Owner: Chiahao &middot; due Dec 1</p>
+      <p>Baseline rule: a tract is a <strong>job center</strong> if its jobs-to-resident-workers ratio is at least 1.25, a <strong>bedroom community</strong> if it is at most 0.80, and a <strong>balanced area</strong> in between. Between 2017 and 2023, 134 of 1,765 tracts (7.6%) changed type: 33 stopped being job centers and 27 became job centers. See them on the <a href="#maps">interactive map</a>.</p>
+
+      <figure>
+        <img src="figures/fig_ck1b_job_center_sensitivity.png" alt="Line chart of the share of Bay Area census tracts classified as job centers each year from 2017 to 2023 under three threshold rules: lenient, baseline and strict. All three lines are nearly flat." width="2000" height="1200" loading="lazy">
+        <figcaption><strong>The share of job-center tracts barely changes, whatever threshold we use.</strong> Under the baseline rule it moves from 19.4% (343 tracts) in 2017 to 19.1% (337) in 2023. The lenient rule (1.10 / 0.90) gives 21.5% to 20.9% and the strict rule (1.50 / 0.67) gives 16.3% to 16.1%. The direction is the same in all three, a small decline, but the level depends on the rule we choose. Source: LEHD LODES8 WAC/RAC.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/fig_ck2_concentration_trends.png" alt="Two line charts, 2017 to 2023: the share of jobs in the top 10% of census tracts, and an index of job concentration (HHI). Both peak in 2020 and end slightly above their 2019 levels." width="1800" height="1440" loading="lazy">
+        <figcaption><strong>Jobs did not become less concentrated after 2019.</strong> The top 10% of tracts held 59.5% of jobs in 2019 and 59.8% in 2023, with a peak of 60.4% in 2020. The concentration index (HHI) went from 44.5 to 44.8. The vertical scales are zoomed in, and the changes are all under 1.5 percentage points. Source: LEHD LODES8 WAC.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/fig_ck2_case_study_trends.png" alt="Line chart of workplace jobs in three case-study areas, Downtown San Francisco, Downtown San Jose and Dublin/Pleasanton, indexed so that 2019 equals 100. All three dip in 2020 and 2021 and return to about 100 by 2023." width="1800" height="1080" loading="lazy">
+        <figcaption><strong>Jobs in three case-study areas dipped in 2020&ndash;21 and recovered by 2023.</strong> Downtown San Francisco fell furthest, to about 89% of its 2019 level in 2021. By 2023 all three were within about 0.5% of 2019: Downtown San Francisco &minus;0.1%, Downtown San Jose +0.5%, Dublin/Pleasanton +0.3%. The areas are approximate groups of tracts, not official downtown boundaries. Source: LEHD LODES8 WAC.</figcaption>
+      </figure>
+      <div class="caveat">
+        <p><strong>What this cannot show.</strong> LODES records where employers report jobs, not where people spend the day, so these results say little about remote work directly. Regional figures can also hide large changes in single neighborhoods.</p>
       </div>
-      <!-- JZ5b: embed CK1b figure, CK1c map and CK2 case studies. -->
     </section>
 
     <section id="earnings">
@@ -112,22 +124,32 @@
 
     <section id="maps">
       <h2>Interactive maps</h2>
-      <div class="placeholder">
-        <p><strong>Map 1:</strong> census-tract net jobs, 2017&ndash;2023, with a time slider (Happy).</p>
-        <p><strong>Map 2:</strong> job-center classification and commuting corridors (Chiahao).</p>
-        <p class="who">Final versions due Mon Nov 30. Embedded here by Jingjing on Dec 1.</p>
+      <p>Use the slider to move between years. Each map also has a link to open it full screen.</p>
+
+      <h3>Net jobs by census tract, 2017&ndash;2023</h3>
+      <p>Orange tracts host more jobs than their residents hold; blue tracts house residents who hold more jobs than local workplaces host. Press Play to step through the years. The color classes (800, 1,900 and 2,900 jobs) are fixed across all years, so colors can be compared from year to year. Between 2017 and 2023, 41 tracts went from a workplace surplus to a residence surplus and 39 went the other way.</p>
+      <iframe class="mapframe" src="maps/hf4_net_jobs_animated.html" title="Animated map of net jobs (jobs at workplaces minus jobs held by residents) by census tract, 2017 to 2023" loading="lazy"></iframe>
+      <p class="maplink"><a href="maps/hf4_net_jobs_animated.html">Open the net jobs map full screen</a></p>
+
+      <h3>Job-center classification by census tract</h3>
+      <p>Tracts are colored as job center, balanced area or bedroom community for the selected year. Tick the box to highlight the 134 tracts whose classification changed between 2017 and 2023. Click a tract for its details.</p>
+      <iframe class="mapframe" src="maps/job_center_classification.html" title="Interactive map of job-center classification by census tract with a year slider" loading="lazy"></iframe>
+      <p class="maplink"><a href="maps/job_center_classification.html">Open the job-center map full screen</a></p>
+      <div class="caveat">
+        <p><strong>Reading the maps.</strong> Net jobs counts the location of jobs, not people physically present. Large rural tracts look prominent even when few people live or work there.</p>
       </div>
-      <!-- JZ5b: embed each map's standalone HTML with an iframe, plus a link to open it full screen. -->
     </section>
 
     <section id="scale">
       <h2>Does the scale change the answer?</h2>
       <p>The same job data can look very different depending on the boundaries we choose. This is the Modifiable Areal Unit Problem (MAUP). We compare net-job change at county, city and census-tract level, and avoid reading tract results as claims about individual residents (the ecological fallacy).</p>
-      <div class="placeholder">
-        <p><strong>Coming:</strong> the county, city and tract comparison and what changes at each scale.</p>
-        <p class="who">Owner: Chiahao</p>
+      <figure>
+        <img src="figures/fig_ck3_maup_scale_comparison.png" alt="Bar chart of the median absolute change in net jobs, 2017 to 2023, at three scales: 170 jobs per census tract, 780 per city and 17,478 per county." width="1800" height="1000" loading="lazy">
+        <figcaption><strong>The size of the unit changes how big the numbers look.</strong> The median change in net jobs is 170 jobs per tract, 780 per city and 17,478 per county. Larger areas naturally have larger counts, so these values show unit size, not impact, and are not directly comparable. County and tract totals both sum to +101,195. The city total is +97,470, probably because the 101 cities do not cover all unincorporated areas (this is still being checked). Source: LEHD LODES8 WAC/RAC.</figcaption>
+      </figure>
+      <div class="caveat">
+        <p><strong>Ecological fallacy.</strong> A tract gaining jobs does not mean every resident living there has more job opportunities. We use all three scales because each answers a different question.</p>
       </div>
-      <!-- JZ5b: embed the CK3 figure and summary table once merged. -->
     </section>
 
     <section id="limits">
@@ -138,11 +160,7 @@
         <li>Water-only and very small tracts are flagged or left blank where counts are unstable.</li>
         <li>LODES counts jobs by employer address. It does not show where people actually work, which matters most for remote work.</li>
       </ul>
-      <div class="placeholder">
-        <p><strong>Coming:</strong> the full missing-data section, with counts, the type of missing data and the direction of any bias for each case.</p>
-        <p class="who">Owner: Happy</p>
-      </div>
-      <!-- JZ6: replace with docs/missing_data.md once merged. -->
+      <p>The full write-up gives the number of records affected, the type of missing data, the direction of any bias and how each case was handled: <a href="https://github.com/jingjingzhang1/Bay-Area-in-Motion/blob/main/docs/missing_data.md">missing and dark data</a>.</p>
     </section>
 
     <section id="conclusion">
@@ -156,7 +174,6 @@
     <section id="team">
       <h2>Team</h2>
       <p>Team 404: Static Not Found &mdash; Jingjing Zhang, Hanzhen Yu, Happy Feng and Chiahao Ku. UC Berkeley CY PLAN 101, fall 2026. Mentor: Kaya Tollas, Metropolitan Transportation Commission (MTC).</p>
-      <p>Each member's contributions are listed in <a href="https://github.com/jingjingzhang1/Bay-Area-in-Motion/blob/main/docs/contributions.md">docs/contributions.md</a>.</p>
     </section>
 
   </main>
