@@ -19,7 +19,7 @@ SITE_FIGURES = [
     "fig_ck3_maup_scale_comparison.png",
 ]
 # The job-center map is written straight into docs/maps/ by its own script.
-SITE_MAPS = ["hf4_net_jobs_animated.html"]
+SITE_MAPS = ["hf4_net_jobs_animated.html", "hero_map.html"]
 
 
 def copy_files(names, source_dir, target_dir):
