@@ -1,31 +1,10 @@
-"""County ACS charts: work-from-home share and LODES vs ACS daytime proxies."""
+"""County ACS charts: LODES vs ACS daytime proxies."""
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
 
 from src.utils.helpers import set_chart_style, add_caption, save_figure
 
 set_chart_style()
-
-
-def plot_wfh_share(county, highlight="San Francisco", name="fig_acs_wfh_share_by_county.png"):
-    """Work-from-home share by county over time, with one county highlighted."""
-    fig, ax = plt.subplots(figsize=(10, 6))
-    for county_name, rows in county.dropna(subset=["work_from_home_pct"]).groupby("county_name"):
-        main = county_name == highlight
-        ax.plot(rows["year"], rows["work_from_home_pct"], marker="o",
-                lw=3 if main else 1.5, alpha=1 if main else 0.75,
-                color="#c74936" if main else None, label=county_name, zorder=4 if main else 2)
-    years = sorted(county["year"].unique())
-    ax.set_title(f"Work-from-home share by Bay Area county, {years[0]}-{years[-1]}")
-    ax.set_xlabel("Year")
-    ax.set_ylabel("Workers who worked from home (% of resident workers)")
-    ax.set_xticks(years)
-    ax.axvspan(2019.75, 2020.25, color="#e5e7eb", alpha=0.65, zorder=0)
-    ax.grid(alpha=0.2)
-    ax.legend(loc="upper left", ncol=3, fontsize=8, frameon=False)
-    add_caption(fig, "Source: ACS 1-year B08301. No standard 2020 ACS 1-year release (shaded); "
-                     "Napa 2021-2022 not published. No values are interpolated.")
-    return save_figure(fig, name)
 
 
 def plot_lodes_vs_acs(county, year, name="fig_acs_lodes_vs_acs_daytime.png"):
@@ -57,11 +36,13 @@ def plot_lodes_vs_acs(county, year, name="fig_acs_lodes_vs_acs_daytime.png"):
 def plot_county_daytime_trend(county, name="fig_acs_county_daytime_trend.png"):
     """County daytime population proxies over time, LODES-based vs ACS-only (Happy Feng).
 
-    One small panel per county so the nine very different county sizes stay readable.
+    One small panel per county keeps the different county sizes readable.
     """
     counties = sorted(county["county_name"].unique())
     years = sorted(county["year"].unique())
-    fig, axes = plt.subplots(3, 3, figsize=(12, 9), sharex=True)
+    ncols = 3
+    nrows = (len(counties) + ncols - 1) // ncols
+    fig, axes = plt.subplots(nrows, ncols, figsize=(12, 3 * nrows), sharex=True, squeeze=False)
     for ax, county_name in zip(axes.flat, counties):
         rows = county[county["county_name"] == county_name].sort_values("year")
         ax.plot(rows["year"], rows["daytime_proxy_lodes"] / 1e6, marker="o", ms=3, color="#2879aa", label="LODES-based")
@@ -69,12 +50,21 @@ def plot_county_daytime_trend(county, name="fig_acs_county_daytime_trend.png"):
         ax.set_title(county_name, fontsize=10)
         ax.set_xticks(years[::2])
         ax.grid(alpha=0.2)
+    for ax in list(axes.flat)[len(counties):]:
+        ax.set_visible(False)
     for ax in axes[:, 0]:
         ax.set_ylabel("Daytime population (millions)")
     for ax in axes[-1, :]:
         ax.set_xlabel("Year")
     axes.flat[0].legend(frameon=False, fontsize=8)
-    fig.suptitle(f"Daytime population proxies by county, LODES-based vs ACS-only, {years[0]}-{years[-1]}")
+    geography = (
+        "Bay Area and San Joaquin"
+        if "San Joaquin" in set(county["county_name"]) else "Bay Area"
+    )
+    fig.suptitle(
+        f"Daytime population proxies by {geography} county, "
+        f"LODES-based vs ACS-only, {years[0]}-{years[-1]}"
+    )
     fig.tight_layout()
     add_caption(fig, "LODES-based = ACS population + WAC - RAC; ACS-only = population + workplace workers - "
                      "resident workers. Gaps: no 2020 ACS 1-year release; Napa 2021-2022 not published. "

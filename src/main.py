@@ -161,7 +161,7 @@ def run_analysis():
 
 # ---------------------------------------------------------------- 3. figures
 def run_figures(results):
-    from src.visualization import plot_od, plot_acs
+    from src.visualization import plot_h2, plot_od
     from src.visualization.plot_population_change import INPUT, plot_population_change
 
     print("\n== Figures ==")
@@ -171,10 +171,9 @@ def run_figures(results):
         print(plot_od.plot_top_corridors(results["corridors"]))
     if "tract_change" in results:
         print(plot_od.plot_tract_gain_loss(results["tract_change"], YEARS[0], YEARS[-1]))
-    if "county" in results:
-        print(plot_acs.plot_wfh_share(results["county"]))
-        print(plot_acs.plot_lodes_vs_acs(results["county"], YEARS[-1]))
-        print(plot_acs.plot_county_daytime_trend(results["county"]))
+    h2_panel = TABLES_DIR / "hy2a_county_2017_2023.csv"
+    if not missing(h2_panel, "HY2a county panel (build with python -m src.analysis.hy2a)"):
+        plot_h2.main()
 
 
 def main():
