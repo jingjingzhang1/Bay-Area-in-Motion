@@ -18,18 +18,18 @@
     </div>
   </header>
 
-  <section class="hero" aria-label="The Bay Area in motion: job centers and commutes, and where people live">
+  <section class="hero" aria-label="The Bay Area in motion: job centers and commutes, and remote work">
     <div class="herotabs" role="tablist">
       <button id="tab-jobs" role="tab" aria-selected="true" aria-controls="pane-jobs">Job centers and commutes</button>
-      <button id="tab-pop" role="tab" aria-selected="false" aria-controls="pane-pop">Where people live</button>
+      <button id="tab-pop" role="tab" aria-selected="false" aria-controls="pane-pop">Remote work</button>
     </div>
     <div id="pane-jobs" role="tabpanel">
       <iframe class="heroframe" src="maps/job_center_flows_map.html" title="Map of Bay Area job centers and commute flows with a year selector, 2017 to 2023" loading="eager"></iframe>
-      <p class="maplink wrap"><a href="maps/job_center_flows_map.html">Open full screen</a>. Pick a year: gold dots are job centers, then lines show where people who live in one area commute to work in another. Lines are the 320 largest flows between roughly 6 km grid cells each year, not every commute.</p>
+      <p class="maplink wrap"><a href="maps/job_center_flows_map.html">Open full screen</a>. Pick a year: gold columns are job centers and rise with the jobs there. Zoom in to see smaller job centers. Moving light on the arcs shows where people who live in one area commute to work in another. Arcs are the 320 largest flows between roughly 6 km grid cells each year, not every commute.</p>
     </div>
     <div id="pane-pop" role="tabpanel" hidden>
-      <iframe class="heroframe" data-src="maps/population_twinkle_map.html" title="Animated map of Bay Area census tract population from 2017 to 2023. Dots change size and colour with population." loading="lazy"></iframe>
-      <p class="maplink wrap"><a href="maps/population_twinkle_map.html">Open full screen</a>. This map plays on its own: dots grow, shrink and change colour as tracts gain or lose residents.</p>
+      <iframe class="heroframe" data-src="maps/remote_work_map.html" title="Map of the nine Bay Area counties raised by the share of workers who work from home, 2017 to 2023" loading="lazy"></iframe>
+      <p class="maplink wrap"><a href="maps/remote_work_map.html">Open full screen</a>. Each county rises with the share of its resident workers who mainly work from home (ACS 1-year; no 2020 estimate was released, and Napa is missing for 2021 and 2022).</p>
     </div>
     <script>
       (function () {

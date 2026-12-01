@@ -35,6 +35,13 @@ class StoryMapsTest(unittest.TestCase):
         self.assertEqual(len(d["cross_share"]), 7)
         self.assertNotRegex(html, r'(src|href)="https?://')
 
+    def test_remote_map(self):
+        html, d = payload(story_maps.OUT["remote"])
+        self.assertEqual(len(d["years"]), 7)
+        self.assertEqual(len(d["wfh"]), 9)
+        self.assertTrue(all(len(v) == 7 for v in d["wfh"].values()))
+        self.assertNotRegex(html, r'(src|href)="https?://')
+
 
 if __name__ == "__main__":
     unittest.main()

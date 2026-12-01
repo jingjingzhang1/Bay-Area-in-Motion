@@ -19,7 +19,8 @@ HERE = Path(__file__).parent
 CELL_LON, CELL_LAT = 0.07, 0.055      # about 6 km grid cells for the flow lines
 TOP_FLOWS = 320                       # largest cell-to-cell flows drawn per year
 OUT = {"pop": OUTPUT_DIR / "maps/population_twinkle_map.html",
-       "flows": OUTPUT_DIR / "maps/job_center_flows_map.html"}
+       "flows": OUTPUT_DIR / "maps/job_center_flows_map.html",
+       "remote": OUTPUT_DIR / "maps/remote_work_map.html"}
 
 
 def shared_payload():
@@ -75,6 +76,16 @@ def county_wfh():
     return out
 
 
+def county_wfh_table():
+    """County work-from-home share (ACS B08301) by year; None where the ACS has no estimate."""
+    day = pd.read_csv(TABLES_DIR / "daytime_county.csv")
+    table = {}
+    for name, rows in day.groupby("county_name"):
+        by_year = rows.set_index("year").work_from_home_pct
+        table[name] = [None if y not in by_year.index or pd.isna(by_year[y]) else round(float(by_year[y]), 1) for y in YEARS]
+    return table
+
+
 def build(template_name, payload, target):
     shared = (HERE / "story_shared.js").read_text()
     html = (HERE / template_name).read_text()
@@ -98,7 +109,11 @@ def main():
     jc = dict(base, wac=np.nan_to_num(s["wac"]).astype(int).tolist(), type=s["typ"].tolist(), cells=centroids,
               flows={str(y): f for y, f in flows.items()}, cross_share=[float(share[y]) for y in YEARS],
               wfh=county_wfh())
+    jc["ids"] = s["ids"]
     build("job_center_flows.html.j2", jc, OUT["flows"])
+    remote = {"years": YEARS, "outlines": s["outlines"], "centers": s["centers"],
+              "counties": sorted(s["centers"]), "wfh": county_wfh_table()}
+    build("remote_work.html.j2", remote, OUT["remote"])
 
 
 if __name__ == "__main__":

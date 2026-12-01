@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area in Motion: remote work by county</title>
+<style>
+:root{--bg:#0a2540;--panel:rgba(10,20,34,.84);--line:rgba(255,255,255,.12);--ink:#eaf1f8;--mute:#93a4b8;--gold:#ffb703}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+#stage{position:relative;width:100%;height:100%;min-height:560px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.glass{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#title{left:16px;top:16px;max-width:340px;padding:14px 16px}
+#title h1{margin:0 0 4px;font-size:18px}#title p{margin:0;color:var(--mute);font-size:12.5px}
+#year{font-size:60px;font-weight:700;line-height:1;margin:10px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+#note{font-size:13px;min-height:2.6em}
+#side{right:16px;top:16px;width:290px;padding:12px 14px}
+.h{margin:0 0 12px}.h:last-child{margin:0}
+.h b{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mute)}
+.h .big{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}.h .big small{font-size:12px;font-weight:400;color:var(--mute);margin-left:6px}
+.h svg{display:block;width:100%;height:34px;margin-top:2px}.h p{margin:2px 0 0;font-size:12px;color:var(--mute)}
+#legend{left:16px;bottom:16px;padding:10px 12px;font-size:12px;max-width:290px}
+#bar{height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(28,52,76),rgb(255,183,3));margin:6px 0 2px}
+#bar+div{display:flex;justify-content:space-between;color:var(--mute)}
+#dock{left:50%;transform:translateX(-50%);bottom:16px;padding:10px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+#dock span{color:var(--mute);font-size:12px;margin-right:4px}
+button{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}button[aria-pressed=true]{background:var(--gold);color:#1a1205;border-color:var(--gold);font-weight:600}
+button:disabled{opacity:.4;cursor:not-allowed}
+#foot{position:absolute;right:16px;bottom:16px;max-width:300px;text-align:right;font-size:11px;color:var(--mute)}
+@media(max-width:1000px){#side{display:none}#foot{display:none}#legend{bottom:76px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c" aria-label="Three-dimensional map of the share of workers who work from home in each Bay Area county"></canvas>
+  <div id="title" class="glass">
+    <h1>Remote work, county by county</h1>
+    <p>Each county rises with the share of its resident workers who mainly work from home. Pick a year and watch the counties grow.</p>
+    <div id="year">2019</div><div id="note"></div>
+  </div>
+  <div id="side" class="glass"></div>
+  <div id="legend" class="glass"><div>Height and colour = % of workers at home</div><div id="bar"></div><div><span>0%</span><span>30%</span></div></div>
+  <div id="dock" class="glass"><span>Year</span></div>
+  <div id="foot">Source: ACS 1-year, table B08301 (resident workers). The ACS did not release a standard 2020 1-year estimate, and Napa is not published for 2021–2022.</div>
+</div>
+<script>
+const D=/*__DATA__*/null;
+(()=>{
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),Y=D.years,NY=Y.length,TILT=.85,ct=Math.cos(TILT),st=Math.sin(TILT);
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,clamp01=x=>Math.max(0,Math.min(1,x));
+const names=D.counties;let W=0,H=0,dpr=1,dirty=true,view=null;
+const all=D.outlines.flatMap(o=>o.rings.flat());
+const lonMin=Math.min(...all.map(p=>p[0])),lonMax=Math.max(...all.map(p=>p[0])),latMin=Math.min(...all.map(p=>p[1])),latMax=Math.max(...all.map(p=>p[1])),cos0=Math.cos((latMin+latMax)/2*Math.PI/180);
+const P=(lon,lat,z=0)=>[(lon-(lonMin+lonMax)/2)*cos0*view.k+view.cx,view.cy-(lat-(latMin+latMax)/2)*view.k*ct-z*st];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ const w=(lonMax-lonMin)*cos0,h=latMax-latMin;view={k:Math.min((W-(W>900?460:60))/w,(H-300)/(h*ct)),cx:W/2+(W>900?-10:0),cy:H/2+70};dirty=true}
+addEventListener("resize",resize);
+const PX=4.6;                                   // screen pixels of height per percentage point
+const v=(n,yi)=>D.wfh[n][yi];
+let cur=Y.indexOf(2019),prev=cur,t0=-1e9,tweenOn=false,ghost=true;const TW=1000;
+const col=x=>{const t=clamp01(x/30),a=[28,52,76],b=[255,183,3];return a.map((c,i)=>Math.round(c+(b[i]-c)*t))};
+const rgb=c=>`rgb(${c.join(",")})`;
+const heightNow=(n,e)=>{const a=v(n,prev)??0,b=v(n,cur)??0;return a+(b-a)*e};
+function ringArea(r){let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2}
+const order=D.outlines.slice().sort((a,b)=>D.centers[b.name][1]-D.centers[a.name][1]);
+function draw(now){
+ const e=tweenOn?ease(clamp01((now-t0)/TW)):1;if(tweenOn&&e>=1)tweenOn=false;
+ ctx.clearRect(0,0,W,H);
+ ctx.font="italic 13px system-ui";ctx.textAlign="center";ctx.fillStyle="rgba(150,190,230,.5)";{const[x,y]=P(-123.5,37.4);ctx.fillText("Pacific Ocean",x,y)}
+ const labels=[];
+ for(const c of order){const n=c.name,val=heightNow(n,e),miss=v(n,cur)==null,h=val*PX,tc=miss?[70,82,98]:col(val),wc=tc.map(x=>Math.round(x*.42));
+  for(const ring of c.rings){const A=ringArea(ring);
+   ctx.fillStyle=rgb(wc);ctx.strokeStyle=rgb(wc);ctx.lineWidth=.8;
+   for(let k=0;k<ring.length-1;k++){const[x1,y1]=ring[k],[x2,y2]=ring[k+1],dx=x2-x1;if(!(A>0?dx>0:dx<0))continue;
+    const a=P(x1,y1,0),b=P(x2,y2,0),c2=P(x2,y2,h),d=P(x1,y1,h);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c2);ctx.lineTo(...d);ctx.closePath();ctx.fill();ctx.stroke()}
+   ctx.fillStyle=rgb(tc);ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1;ctx.beginPath();ring.forEach(([x,y],i)=>{const[p,q]=P(x,y,h);i?ctx.lineTo(p,q):ctx.moveTo(p,q)});ctx.closePath();ctx.fill();ctx.stroke();
+   if(ghost&&v(n,Y.indexOf(2019))!=null&&cur!==Y.indexOf(2019)){ctx.setLineDash([5,4]);ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=1.2;ctx.beginPath();ring.forEach(([x,y],i)=>{const[p,q]=P(x,y,v(n,Y.indexOf(2019))*PX);i?ctx.lineTo(p,q):ctx.moveTo(p,q)});ctx.closePath();ctx.stroke();ctx.setLineDash([])}}
+  const[cx,cy]=D.centers[n],[lx,ly]=P(cx,cy,h);labels.push([n,miss?null:val,lx,ly])}
+ ctx.textAlign="center";
+ for(const[n,val,x,y]of labels){ctx.font="bold 15px system-ui";const t=val==null?"n/a":val.toFixed(1)+"%";const w=Math.max(ctx.measureText(t).width,ctx.measureText(n.toUpperCase()).width*0.8)+12;
+  ctx.fillStyle="rgba(8,16,28,.72)";ctx.beginPath();ctx.roundRect(x-w/2,y-30,w,38,6);ctx.fill();
+  ctx.fillStyle="#fff";ctx.fillText(t,x,y-6);ctx.font="10px system-ui";ctx.fillStyle="#b9c8d8";ctx.fillText(n.toUpperCase(),x,y+5)}
+}
+function frame(now){if(tweenOn||dirty){draw(now);dirty=false}requestAnimationFrame(frame)}
+function avg(yi){const a=names.map(n=>v(n,yi)).filter(x=>x!=null);return a.length?a.reduce((p,q)=>p+q)/a.length:null}
+const avgs=Y.map((_,i)=>avg(i));
+function spark(vals,idx,color){const ok=vals.filter(x=>x!=null),mn=Math.min(...ok),mx=Math.max(...ok),w=262,h=34,X=i=>6+i*(w-12)/(NY-1),Yv=x=>h-5-(x-mn)/((mx-mn)||1)*(h-10);
+ let d="",pen=false;vals.forEach((x,i)=>{if(x==null){pen=false;return}d+=(pen?"L":"M")+X(i)+" "+Yv(x);pen=true});const c=vals[idx];
+ return`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" opacity=".85"/><circle cx="${X(idx)}" cy="${Yv(c)}" r="4.5" fill="${color}"/></svg>`}
+function side(i){const b=Y.indexOf(2019),a=avgs[i];
+ let top="";if(i!==b){const gains=names.map(n=>[n,(v(n,i)??NaN)-(v(n,b)??NaN)]).filter(g=>!isNaN(g[1])).sort((p,q)=>q[1]-p[1]);top=`<div class="h"><b>Biggest rise since 2019</b><div class="big">${gains[0][0]}<small>+${gains[0][1].toFixed(1)} points</small></div><p>Smallest: ${gains[gains.length-1][0]}, +${gains[gains.length-1][1].toFixed(1)} points.</p></div>`}
+ document.getElementById("side").innerHTML=`<div class="h"><b>Average of the nine counties</b><div class="big">${a.toFixed(1)}%<small>of workers at home</small></div>${spark(avgs,i,"#ffb703")}<p>Simple average of county percentages. No 2020 estimate exists.</p></div>`+top;
+ document.getElementById("note").textContent=i===b?"Before the pandemic: remote work was a small share everywhere.":"Dashed outline marks each county's height in 2019 for comparison."}
+function go(i){if(i===cur)return;const now=performance.now(),e=tweenOn?ease(clamp01((now-t0)/TW)):1;
+ if(tweenOn&&e<1){prev=e>.5?cur:prev}else prev=cur;cur=i;t0=now;tweenOn=true;
+ document.getElementById("year").textContent=Y[i];[...document.querySelectorAll("#dock button.yr")].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));side(i);dirty=true}
+const dock=document.getElementById("dock");
+Y.forEach((y,i)=>{const b=document.createElement("button");b.className="yr";b.textContent=y;if(y===2020){b.disabled=true;b.title="The ACS has no standard 2020 1-year estimate"}else b.onclick=()=>go(i);dock.appendChild(b)});
+const gb=document.createElement("button");gb.textContent="2019 outline";gb.setAttribute("aria-pressed",true);gb.onclick=()=>{ghost=!ghost;gb.setAttribute("aria-pressed",ghost);dirty=true};dock.appendChild(gb);
+window.__state=()=>({cur,prev,tweenOn});
+resize();document.getElementById("year").textContent=Y[cur];[...document.querySelectorAll("#dock button.yr")][cur].setAttribute("aria-pressed",true);side(cur);requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
