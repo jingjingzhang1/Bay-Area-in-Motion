@@ -9,7 +9,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 #stage{position:relative;width:100%;height:100%;min-height:560px}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+canvas.drag{cursor:grabbing}
 .glass{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 #title{left:16px;top:16px;max-width:340px;padding:14px 16px}
 #title h1{margin:0 0 4px;font-size:18px}#title p{margin:0;color:var(--mute);font-size:12.5px}
@@ -23,12 +24,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #legend{left:16px;bottom:16px;padding:10px 12px;font-size:12px;max-width:290px}
 #bar{height:10px;border-radius:5px;background:linear-gradient(90deg,rgb(28,52,76),rgb(255,183,3));margin:6px 0 2px}
 #bar+div{display:flex;justify-content:space-between;color:var(--mute)}
-#dock{left:50%;transform:translateX(-50%);bottom:16px;padding:10px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+#dock{left:50%;transform:translateX(-50%);bottom:16px;padding:10px 12px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 660px)}
+#dock button{padding:6px 9px}
 #dock span{color:var(--mute);font-size:12px;margin-right:4px}
 button{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
 button:hover{background:rgba(255,255,255,.12)}button[aria-pressed=true]{background:var(--gold);color:#1a1205;border-color:var(--gold);font-weight:600}
 button:disabled{opacity:.4;cursor:not-allowed}
-#foot{position:absolute;right:16px;bottom:16px;max-width:300px;text-align:right;font-size:11px;color:var(--mute)}
+#foot{position:absolute;right:16px;bottom:16px;max-width:320px;text-align:right;font-size:11px;color:var(--mute);padding:8px 10px}
 @media(max-width:1000px){#side{display:none}#foot{display:none}#legend{bottom:76px}}
 </style>
 </head>
@@ -37,53 +39,72 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <canvas id="c" aria-label="Three-dimensional map of the share of workers who work from home in each Bay Area county"></canvas>
   <div id="title" class="glass">
     <h1>Remote work, county by county</h1>
-    <p>Each county rises with the share of its resident workers who mainly work from home. Pick a year and watch the counties grow.</p>
+    <p>Each county rises with the share of its resident workers who mainly work from home. Pick a year and watch the counties grow. Drag to turn the map and compare close counties from another side.</p>
     <div id="year">2019</div><div id="note"></div>
   </div>
   <div id="side" class="glass"></div>
   <div id="legend" class="glass"><div>Height and colour = % of workers at home</div><div id="bar"></div><div><span>0%</span><span>30%</span></div></div>
   <div id="dock" class="glass"><span>Year</span></div>
-  <div id="foot">Source: ACS 1-year, table B08301 (resident workers). The ACS did not release a standard 2020 1-year estimate, and Napa is not published for 2021–2022.</div>
+  <div id="foot" class="glass">Drag to rotate, shift-drag or right-drag to move, scroll to zoom. Source: ACS 1-year, table B08301 (resident workers). The ACS did not release a standard 2020 1-year estimate, and Napa is not published for 2021–2022.</div>
 </div>
 <script>
 const D=/*__DATA__*/null;
 (()=>{
-const cv=document.getElementById("c"),ctx=cv.getContext("2d"),Y=D.years,NY=Y.length,TILT=.85,ct=Math.cos(TILT),st=Math.sin(TILT);
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),Y=D.years,NY=Y.length;
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,clamp01=x=>Math.max(0,Math.min(1,x));
-const names=D.counties;let W=0,H=0,dpr=1,dirty=true,view=null;
+const names=D.counties;let W=0,H=0,dpr=1,dirty=true;
 const all=D.outlines.flatMap(o=>o.rings.flat());
-const lonMin=Math.min(...all.map(p=>p[0])),lonMax=Math.max(...all.map(p=>p[0])),latMin=Math.min(...all.map(p=>p[1])),latMax=Math.max(...all.map(p=>p[1])),cos0=Math.cos((latMin+latMax)/2*Math.PI/180);
-const P=(lon,lat,z=0)=>[(lon-(lonMin+lonMax)/2)*cos0*view.k+view.cx,view.cy-(lat-(latMin+latMax)/2)*view.k*ct-z*st];
+const lonMin=Math.min(...all.map(p=>p[0])),lonMax=Math.max(...all.map(p=>p[0])),latMin=Math.min(...all.map(p=>p[1])),latMax=Math.max(...all.map(p=>p[1])),cos0=Math.cos((latMin+latMax)/2*Math.PI/180),lon0=(lonMin+lonMax)/2,lat0=(latMin+latMax)/2;
+// camera: yaw turns the map about the vertical axis, tilt is the angle from straight down
+const cam={yaw:0,tilt:.85,k:1,ox:0,oy:0};let home=null,fly=null,cc=1,sn=0,ct=1,st=0;
+function setup(){cc=Math.cos(cam.yaw);sn=Math.sin(cam.yaw);ct=Math.cos(cam.tilt);st=Math.sin(cam.tilt)}
+const rot=(lon,lat)=>{const x=(lon-lon0)*cos0,y=lat-lat0;return[x*cc-y*sn,x*sn+y*cc]};
+const P=(lon,lat,z=0)=>{const[a,b]=rot(lon,lat);return[cam.ox+a*cam.k,cam.oy-b*cam.k*ct-z*st]};
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
- const w=(lonMax-lonMin)*cos0,h=latMax-latMin;view={k:Math.min((W-(W>900?460:60))/w,(H-300)/(h*ct)),cx:W/2+(W>900?-10:0),cy:H/2+70};dirty=true}
+ const wide=W>900,w=(lonMax-lonMin)*cos0,h=latMax-latMin,k=Math.min((W-(wide?560:60))/w,(H-(wide?370:300))/(h*.66));
+ const was=home;home={yaw:0,tilt:.85,k,ox:wide?(356+W-306)/2:W/2,oy:H/2+(wide?70:70)};if(!was)Object.assign(cam,home);dirty=true}
 addEventListener("resize",resize);
-const PX=4.6;                                   // screen pixels of height per percentage point
+const PX=4.6;
 const v=(n,yi)=>D.wfh[n][yi];
-let cur=Y.indexOf(2019),prev=cur,t0=-1e9,tweenOn=false,ghost=true;const TW=1000;
+let cur=Y.indexOf(2019),prev=cur,t0=-1e9,tweenOn=false;const TW=1000;
 const col=x=>{const t=clamp01(x/30),a=[28,52,76],b=[255,183,3];return a.map((c,i)=>Math.round(c+(b[i]-c)*t))};
 const rgb=c=>`rgb(${c.join(",")})`;
 const heightNow=(n,e)=>{const a=v(n,prev)??0,b=v(n,cur)??0;return a+(b-a)*e};
 function ringArea(r){let s=0;for(let i=0;i<r.length-1;i++)s+=r[i][0]*r[i+1][1]-r[i+1][0]*r[i][1];return s/2}
-const order=D.outlines.slice().sort((a,b)=>D.centers[b.name][1]-D.centers[a.name][1]);
+const OUT=D.outlines.map(o=>({...o,areas:o.rings.map(ringArea)}));
 function draw(now){
+ setup();
  const e=tweenOn?ease(clamp01((now-t0)/TW)):1;if(tweenOn&&e>=1)tweenOn=false;
  ctx.clearRect(0,0,W,H);
  ctx.font="italic 13px system-ui";ctx.textAlign="center";ctx.fillStyle="rgba(150,190,230,.5)";{const[x,y]=P(-123.5,37.4);ctx.fillText("Pacific Ocean",x,y)}
  const labels=[];
- for(const c of order){const n=c.name,val=heightNow(n,e),miss=v(n,cur)==null,h=val*PX,tc=miss?[70,82,98]:col(val),wc=tc.map(x=>Math.round(x*.42));
-  for(const ring of c.rings){const A=ringArea(ring);
-   ctx.fillStyle=rgb(wc);ctx.strokeStyle=rgb(wc);ctx.lineWidth=.8;
-   for(let k=0;k<ring.length-1;k++){const[x1,y1]=ring[k],[x2,y2]=ring[k+1],dx=x2-x1;if(!(A>0?dx>0:dx<0))continue;
-    const a=P(x1,y1,0),b=P(x2,y2,0),c2=P(x2,y2,h),d=P(x1,y1,h);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c2);ctx.lineTo(...d);ctx.closePath();ctx.fill();ctx.stroke()}
-   ctx.fillStyle=rgb(tc);ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=1;ctx.beginPath();ring.forEach(([x,y],i)=>{const[p,q]=P(x,y,h);i?ctx.lineTo(p,q):ctx.moveTo(p,q)});ctx.closePath();ctx.fill();ctx.stroke();
-   if(ghost&&v(n,Y.indexOf(2019))!=null&&cur!==Y.indexOf(2019)){ctx.setLineDash([5,4]);ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=1.2;ctx.beginPath();ring.forEach(([x,y],i)=>{const[p,q]=P(x,y,v(n,Y.indexOf(2019))*PX);i?ctx.lineTo(p,q):ctx.moveTo(p,q)});ctx.closePath();ctx.stroke();ctx.setLineDash([])}}
-  const[cx,cy]=D.centers[n],[lx,ly]=P(cx,cy,h);labels.push([n,miss?null:val,lx,ly])}
- ctx.textAlign="center";
+ const order=OUT.map(c=>({c,d:rot(D.centers[c.name][0],D.centers[c.name][1])[1]})).sort((a,b)=>b.d-a.d);
+ for(const{c}of order){const n=c.name,val=heightNow(n,e),miss=v(n,cur)==null,h=val*PX,tc=miss?[70,82,98]:col(val);
+  c.rings.forEach((ring,ri)=>{const A=c.areas[ri],edges=[];
+   for(let k=0;k<ring.length-1;k++){const[x1,y1]=ring[k],[x2,y2]=ring[k+1],dx=(x2-x1)*cos0,dy=y2-y1,rx=dx*cc-dy*sn;
+    if(!(A>0?rx>0:rx<0))continue;
+    const m=ring.length-1,pa=ring[(k-3+m)%m],pb=ring[(k+4)%m],sx=(pb[0]-pa[0])*cos0,sy=pb[1]-pa[1];  // smoothed direction, so ragged coasts shade evenly
+    const sg=A>0?1:-1,nx=sy*sg,ny=-sx*sg,nrx=nx*cc-ny*sn,nry=nx*sn+ny*cc,nl=Math.hypot(nrx,nry)||1;
+    const b=Math.max(.2,Math.min(.8,.36+.30*Math.max(0,-nry/nl)-.14*(nrx/nl)));
+    edges.push([k,rot((x1+x2)/2,(y1+y2)/2)[1],b])}
+   edges.sort((p,q)=>q[1]-p[1]);
+   for(const[k,,b]of edges){const[x1,y1]=ring[k],[x2,y2]=ring[k+1],wc=rgb(tc.map(x=>Math.round(x*b)));
+    const a=P(x1,y1,0),bb=P(x2,y2,0),c2=P(x2,y2,h),d=P(x1,y1,h);
+    ctx.fillStyle=wc;ctx.strokeStyle=wc;ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...bb);ctx.lineTo(...c2);ctx.lineTo(...d);ctx.closePath();ctx.fill();ctx.stroke()}
+   ctx.fillStyle=rgb(tc);ctx.strokeStyle="rgba(255,255,255,.4)";ctx.lineWidth=1;ctx.beginPath();ring.forEach(([x,y],i)=>{const[p,q]=P(x,y,h);i?ctx.lineTo(p,q):ctx.moveTo(p,q)});ctx.closePath();ctx.fill();ctx.stroke();
+   // solid boundary along the foot of each visible wall
+   ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=1.4;ctx.beginPath();
+   for(const[k]of edges){const[x1,y1]=ring[k],[x2,y2]=ring[k+1],a=P(x1,y1,0),bb=P(x2,y2,0);ctx.moveTo(...a);ctx.lineTo(...bb)}ctx.stroke()});
+  const[cx,cy]=D.centers[n],[lx,ly]=P(cx,cy,h);labels.push([n,miss?null:val,lx,ly,rot(cx,cy)[1]])}
+ labels.sort((p,q)=>q[4]-p[4]);ctx.textAlign="center";
  for(const[n,val,x,y]of labels){ctx.font="bold 15px system-ui";const t=val==null?"n/a":val.toFixed(1)+"%";const w=Math.max(ctx.measureText(t).width,ctx.measureText(n.toUpperCase()).width*0.8)+12;
   ctx.fillStyle="rgba(8,16,28,.72)";ctx.beginPath();ctx.roundRect(x-w/2,y-30,w,38,6);ctx.fill();
   ctx.fillStyle="#fff";ctx.fillText(t,x,y-6);ctx.font="10px system-ui";ctx.fillStyle="#b9c8d8";ctx.fillText(n.toUpperCase(),x,y+5)}
 }
-function frame(now){if(tweenOn||dirty){draw(now);dirty=false}requestAnimationFrame(frame)}
+function frame(now){
+ if(fly){const t=clamp01((now-fly.t0)/fly.d),e=ease(t);for(const k of["yaw","tilt","k","ox","oy"])cam[k]=fly.a[k]+(fly.b[k]-fly.a[k])*e;if(t>=1)fly=null;dirty=true}
+ if(tweenOn||dirty){draw(now);dirty=false}requestAnimationFrame(frame)}
+function flyTo(b){fly={t0:performance.now(),d:650,a:{...cam},b:{...cam,...b}};dirty=true}
 function avg(yi){const a=names.map(n=>v(n,yi)).filter(x=>x!=null);return a.length?a.reduce((p,q)=>p+q)/a.length:null}
 const avgs=Y.map((_,i)=>avg(i));
 function spark(vals,idx,color){const ok=vals.filter(x=>x!=null),mn=Math.min(...ok),mx=Math.max(...ok),w=262,h=34,X=i=>6+i*(w-12)/(NY-1),Yv=x=>h-5-(x-mn)/((mx-mn)||1)*(h-10);
@@ -92,14 +113,31 @@ function spark(vals,idx,color){const ok=vals.filter(x=>x!=null),mn=Math.min(...o
 function side(i){const b=Y.indexOf(2019),a=avgs[i];
  let top="";if(i!==b){const gains=names.map(n=>[n,(v(n,i)??NaN)-(v(n,b)??NaN)]).filter(g=>!isNaN(g[1])).sort((p,q)=>q[1]-p[1]);top=`<div class="h"><b>Biggest rise since 2019</b><div class="big">${gains[0][0]}<small>+${gains[0][1].toFixed(1)} points</small></div><p>Smallest: ${gains[gains.length-1][0]}, +${gains[gains.length-1][1].toFixed(1)} points.</p></div>`}
  document.getElementById("side").innerHTML=`<div class="h"><b>Average of the nine counties</b><div class="big">${a.toFixed(1)}%<small>of workers at home</small></div>${spark(avgs,i,"#ffb703")}<p>Simple average of county percentages. No 2020 estimate exists.</p></div>`+top;
- document.getElementById("note").textContent=i===b?"Before the pandemic: remote work was a small share everywhere.":"Dashed outline marks each county's height in 2019 for comparison."}
+ document.getElementById("note").textContent=i===b?"Before the pandemic: remote work was a small share everywhere.":`The nine-county average is ${(a-avgs[b]).toFixed(1)} points above 2019.`}
 function go(i){if(i===cur)return;const now=performance.now(),e=tweenOn?ease(clamp01((now-t0)/TW)):1;
  if(tweenOn&&e<1){prev=e>.5?cur:prev}else prev=cur;cur=i;t0=now;tweenOn=true;
  document.getElementById("year").textContent=Y[i];[...document.querySelectorAll("#dock button.yr")].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));side(i);dirty=true}
 const dock=document.getElementById("dock");
 Y.forEach((y,i)=>{const b=document.createElement("button");b.className="yr";b.textContent=y;if(y===2020){b.disabled=true;b.title="The ACS has no standard 2020 1-year estimate"}else b.onclick=()=>go(i);dock.appendChild(b)});
-const gb=document.createElement("button");gb.textContent="2019 outline";gb.setAttribute("aria-pressed",true);gb.onclick=()=>{ghost=!ghost;gb.setAttribute("aria-pressed",ghost);dirty=true};dock.appendChild(gb);
-window.__state=()=>({cur,prev,tweenOn});
+const mk=(t,f,title)=>{const b=document.createElement("button");b.textContent=t;b.title=title;b.onclick=f;dock.appendChild(b)};
+mk("↺ Turn left",()=>flyTo({yaw:(fly?fly.b.yaw:cam.yaw)-Math.PI/4}),"Rotate the map 45 degrees");
+mk("Turn right ↻",()=>flyTo({yaw:(fly?fly.b.yaw:cam.yaw)+Math.PI/4}),"Rotate the map 45 degrees");
+mk("Reset view",()=>flyTo({...home,yaw:Math.round(cam.yaw/(2*Math.PI))*2*Math.PI}),"Back to the starting view");
+// drag to rotate, shift/right/middle-drag to move, wheel or pinch to zoom
+const ptrs=new Map();let panMode=false,pinch=null;
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+cv.addEventListener("pointerdown",e=>{fly=null;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});panMode=e.shiftKey||e.button!==0;cv.setPointerCapture(e.pointerId);cv.classList.add("drag");
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2}}});
+const endp=e=>{ptrs.delete(e.pointerId);pinch=null;if(!ptrs.size)cv.classList.remove("drag")};
+cv.addEventListener("pointerup",endp);cv.addEventListener("pointercancel",endp);
+cv.addEventListener("pointermove",e=>{const p=ptrs.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,g=Math.max(.5,Math.min(2,d/pinch.d)),k2=Math.max(home.k*.5,Math.min(home.k*6,cam.k*g));
+  cam.ox=mx-(mx-cam.ox)*(k2/cam.k)+(mx-pinch.mx);cam.oy=my-(my-cam.oy)*(k2/cam.k)+(my-pinch.my);cam.k=k2;pinch={d,mx,my};dirty=true;return}
+ if(panMode){cam.ox+=dx;cam.oy+=dy}else{cam.yaw+=dx*.008;cam.tilt=Math.max(.2,Math.min(1.3,cam.tilt-dy*.005))}dirty=true});
+cv.addEventListener("wheel",e=>{e.preventDefault();fly=null;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,f=Math.exp(-e.deltaY*.0015),k2=Math.max(home.k*.5,Math.min(home.k*6,cam.k*f)),g=k2/cam.k;
+ cam.ox=mx-(mx-cam.ox)*g;cam.oy=my-(my-cam.oy)*g;cam.k=k2;dirty=true},{passive:false});
+window.__state=()=>({cur,prev,tweenOn,cam:{...cam}});
+window.__cam=o=>{Object.assign(cam,o);dirty=true};
 resize();document.getElementById("year").textContent=Y[cur];[...document.querySelectorAll("#dock button.yr")][cur].setAttribute("aria-pressed",true);side(cur);requestAnimationFrame(frame);
 })();
 </script>
