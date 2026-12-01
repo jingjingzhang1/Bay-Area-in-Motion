@@ -27,12 +27,13 @@ canvas.drag{cursor:grabbing}
 #legend{left:16px;bottom:16px;padding:10px 12px;font-size:12px;max-width:290px}
 #legend .row{display:flex;align-items:center;gap:8px;margin:4px 0}
 #legend svg{flex:none}
-#dock{left:50%;transform:translateX(-50%);bottom:16px;padding:10px 14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+#dock{left:50%;transform:translateX(-50%);bottom:16px;padding:10px 12px;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 660px)}
+#dock button{padding:6px 9px}
 #dock span{color:var(--mute);font-size:12px;margin-right:4px}
 button{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
 button:hover{background:rgba(255,255,255,.12)}
 button[aria-pressed=true]{background:var(--pink);color:#1a1205;border-color:var(--pink);font-weight:600}
-#foot{position:absolute;right:16px;bottom:16px;max-width:300px;text-align:right;font-size:11px;color:var(--mute)}
+#foot{position:absolute;right:16px;bottom:16px;max-width:320px;text-align:right;font-size:11px;color:var(--mute);padding:8px 10px}
 #tip{position:absolute;pointer-events:none;padding:8px 10px;font-size:12px;display:none;max-width:240px;z-index:5}
 #tip b{display:block}
 @media(max-width:1000px){#side{display:none}#foot{display:none}#legend{bottom:76px}}
@@ -51,7 +52,7 @@ button[aria-pressed=true]{background:var(--pink);color:#1a1205;border-color:var(
   <div id="legend" class="glass"></div>
   <div id="tip" class="glass"></div>
   <div id="dock" class="glass"><span>Year</span></div>
-  <div id="foot">Drag to pan, scroll to zoom. Sources: LEHD LODES 2017–2023 (jobs and origin-destination), ACS 1-year (remote work). Commute lines add up commuters in ~6 km grid cells and show the 320 largest flows per year.</div>
+  <div id="foot" class="glass">Drag the map to move it out of the way, scroll to zoom. Sources: LEHD LODES 2017–2023 (jobs and origin-destination), ACS 1-year (remote work). Commute lines add up commuters in ~6 km grid cells and show the 320 largest flows per year.</div>
 </div>
 <script>
 const D=/*__DATA__*/null;
@@ -79,8 +80,8 @@ function go(i){if(i===cur&&!tweenOn)return;const now=performance.now(),e=tweenOn
  prev=tweenOn&&e<1?(e>.5?cur:prev):cur;if(i===cur)return;cur=i;t0=now;tweenOn=true;
  document.getElementById("year").textContent=Y[i];
  [...document.querySelectorAll("#dock button.yr")].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));updateSide(i);dirty=true}
-const radius=v=>(2.2+3.6*Math.sqrt(Math.min(v/REF,1.3)))*zs();
-const heightOf=v=>95*Math.sqrt(Math.min(v/REF,1.7))*zs();
+const radius=v=>Math.min(18,2.2+3.6*Math.cbrt(v/REF)+(v>REF*3?2.2*Math.log2(v/REF/3+1):0))*zs();  // merged columns get visibly thicker
+const heightOf=v=>82*Math.sqrt(Math.min(v/REF,5))*zs();
 function draw(now){
  const e=tweenOn?ease(clamp01((now-t0)/TW)):1;if(tweenOn&&e>=1){tweenOn=false}
  ctx.clearRect(0,0,W,H);
@@ -91,15 +92,22 @@ function draw(now){
  {const[ox,oy]=P(-123.55,37.35);ctx.fillStyle="rgba(150,190,230,.55)";ctx.font="italic 13px system-ui";ctx.fillText("Pacific Ocean",ox,oy);ctx.font="11px system-ui";ctx.fillStyle="rgba(215,228,242,.75)"}
  for(const[n,[x,y]]of Object.entries(D.centers)){const[p,r]=P(x,y);ctx.fillText(n.toUpperCase(),p,r+14)}
  // columns: choose which to draw (size threshold that relaxes as you zoom, then skip overlaps)
- const zr=view.k/home.k,minJobs=Math.max(500,4500/Math.pow(zr,1.3));
+ const zr=view.k/home.k,minJobs=Math.max(400,3000/Math.pow(zr,1.3));
  const cand=[];
  for(let i=0;i<N;i++){const a=val(i,prev),b=val(i,cur),v=a+(b-a)*e;const big=Math.max(a,b);if(big<minJobs||v<80)continue;
   const[x,y]=P(D.lon[i],D.lat[i]);if(x<-40||y<-160||x>W+40||y>H+40)continue;cand.push([i,v,x,y,big])}
  cand.sort((p,r)=>r[4]-p[4]);
- const grid=new Map(),CS=24;accepted=[];
- for(const c of cand){const r=radius(c[1]),gx=Math.floor(c[2]/CS),gy=Math.floor(c[3]/CS);let ok=true;
-  for(let dx=-1;dx<=1&&ok;dx++)for(let dy=-1;dy<=1&&ok;dy++){const g=grid.get((gx+dx)+","+(gy+dy));if(g)for(const o of g){if(Math.hypot(o[2]-c[2],(o[3]-c[3])*1.6)<(o[5]+r+2)){ok=false;break}}}
-  if(!ok)continue;c[5]=r;const key=gx+","+gy;(grid.get(key)||grid.set(key,[]).get(key)).push(c);accepted.push(c)}
+ // crowded areas become one thick column: tracts that land close together on screen are merged (jobs add up)
+ // Merge hard: any tract within JOIN screen pixels of a column joins it, then columns that still
+ // touch are merged again until none overlap. Zooming in spreads tracts apart, so columns split.
+ const JOIN=46,GAP=10;accepted=[];
+ for(const c of cand){let host=null,best=1e9;
+  for(const o of accepted){const d=Math.hypot(o[2]-c[2],(o[3]-c[3])*1.6);if(d<JOIN+o[5]&&d<best){best=d;host=o}}
+  if(host){const w0=host[1],w1=c[1];host[2]=(host[2]*w0+c[2]*w1)/(w0+w1);host[3]=(host[3]*w0+c[3]*w1)/(w0+w1);host[1]=w0+w1;host[5]=radius(host[1]);host[7]+=1;if(c[4]>host[4])host[4]=c[4];continue}
+  c[5]=radius(c[1]);c[7]=1;accepted.push(c)}
+ for(let pass=0,merged=true;merged&&pass<8;pass++){merged=false;accepted.sort((p,r)=>r[1]-p[1]);
+  for(let i=0;i<accepted.length;i++)for(let j=accepted.length-1;j>i;j--){const o=accepted[i],c=accepted[j],ov=(a,b)=>Math.abs(a[2]-b[2])<a[5]+b[5]+GAP&&Math.min(a[3],b[3])+GAP*.5>Math.max(a[3],b[3])-heightOf(a[3]>b[3]?a[1]:b[1])*st;
+   if(ov(o,c)){const w0=o[1],w1=c[1];o[2]=(o[2]*w0+c[2]*w1)/(w0+w1);o[3]=(o[3]*w0+c[3]*w1)/(w0+w1);o[1]=w0+w1;o[5]=radius(o[1]);o[7]+=c[7];accepted.splice(j,1);merged=true}}}
  accepted.sort((p,r)=>p[3]-r[3]);
  ctx.globalCompositeOperation="lighter";
  for(const c of accepted){const g=ctx.createRadialGradient(c[2],c[3],0,c[2],c[3],c[5]*5);g.addColorStop(0,"rgba(255,190,40,.30)");g.addColorStop(1,"rgba(255,170,0,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(c[2],c[3],c[5]*5,c[5]*5*ct,0,0,6.283);ctx.fill()}
@@ -135,7 +143,7 @@ function updateSide(i){const w=D.wfh[i];
  `<div class="h"><b>Commuting</b><div class="big">${D.cross_share[i].toFixed(1)}%<small>of in-region commutes cross a county line</small></div>${spark(D.cross_share,i,CYAN)}<p>Home and work both in the nine counties.</p></div>`+
  `<div class="h"><b>Remote work</b><div class="big">${w==null?"n/a":w.toFixed(1)+"%"}<small>${w==null?"no ACS 1-year for 2020":"of workers at home"}</small></div>${spark(D.wfh,i,"#b8f2a0")}<p>Average across counties.</p></div>`}
 document.getElementById("legend").innerHTML=
- `<div class="row"><svg width="34" height="34"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#9a6200"/><stop offset=".45" stop-color="#ffc233"/><stop offset="1" stop-color="#8f5a00"/></linearGradient></defs><rect x="11" y="8" width="12" height="22" fill="url(#g)"/><ellipse cx="17" cy="8" rx="6" ry="3.4" fill="#fff1c4"/></svg><span>Gold column = a job center. Taller = more jobs in the tract. Zoom in to see smaller ones.</span></div>`+
+ `<div class="row"><svg width="34" height="34"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#9a6200"/><stop offset=".45" stop-color="#ffc233"/><stop offset="1" stop-color="#8f5a00"/></linearGradient></defs><rect x="11" y="8" width="12" height="22" fill="url(#g)"/><ellipse cx="17" cy="8" rx="6" ry="3.4" fill="#fff1c4"/></svg><span>Gold column = a job center. Taller = more jobs. Crowded areas merge into one thick column; zoom in to split them and see smaller ones.</span></div>`+
  `<div class="row"><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="${CYAN}" stroke-width="2.5"/></svg>Commute crosses a county line</div>`+
  `<div class="row"><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="${WHITE}" stroke-width="2.5"/></svg>Commute stays in one county</div>`+
  `<div style="color:var(--mute)">Arcs run from home area to work area; moving light shows the direction. Thicker = more commuters.</div>`;
@@ -152,7 +160,7 @@ cv.addEventListener("pointermove",e=>{if(drag){view.cx+=e.clientX-drag.x;view.cy
  for(let k=accepted.length-1;k>=0;k--){const c=accepted[k];if(Math.abs(mx-c[2])<=c[5]+3&&my<=c[3]+c[5]&&my>=(c[6]??c[3])-c[5]){best=k;break}}
  const tip=document.getElementById("tip");if(best<0){hover=-1;tip.style.display="none";return}
  const c=accepted[best],i=c[0];hover=i;
- tip.innerHTML=`<b>Job center in ${COUNTY[D.ids[i].slice(0,5)]||""}</b>${Math.round(c[1]).toLocaleString()} jobs in tract ${D.ids[i].slice(5)}<br><span style="color:var(--mute)">${Y[cur]}</span>`;
+ tip.innerHTML=c[7]>1?`<b>${c[7]} job-center tracts, mostly in ${COUNTY[D.ids[i].slice(0,5)]||""}</b>${Math.round(c[1]).toLocaleString()} jobs together<br><span style="color:var(--mute)">${Y[cur]}. Zoom in to separate them.</span>`:`<b>Job center in ${COUNTY[D.ids[i].slice(0,5)]||""}</b>${Math.round(c[1]).toLocaleString()} jobs in tract ${D.ids[i].slice(5)}<br><span style="color:var(--mute)">${Y[cur]}</span>`;
  tip.style.display="block";tip.style.left=Math.min(mx+14,W-250)+"px";tip.style.top=Math.max(8,my-10)+"px";dirty=true});
 cv.addEventListener("pointerleave",()=>{hover=-1;document.getElementById("tip").style.display="none"});
 cv.addEventListener("wheel",e=>{e.preventDefault();const r=cvr(),mx=e.clientX-r.left,my=e.clientY-r.top,f=Math.exp(-e.deltaY*.0015),k2=Math.max(home.k*.8,Math.min(home.k*14,view.k*f)),g=k2/view.k;
