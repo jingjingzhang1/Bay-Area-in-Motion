@@ -60,6 +60,12 @@ figcaption strong { color: var(--ink); }
 table { border-collapse: collapse; width: 100%; max-width: 46rem; font-size: .95rem; }
 th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { background: var(--wash); }
+.tablewrap { overflow-x: auto; }
+.numtable caption { caption-side: bottom; text-align: left; margin-top: .6rem; font-size: .95rem; color: var(--muted); }
+.numtable caption strong { color: var(--ink); }
+.numtable td:not(:first-child), .numtable th:not(:first-child) { text-align: right; }
+.numtable tbody th { background: none; border-top: 2px solid var(--line); }
+.numtable td:first-child, .numtable th:first-child { white-space: nowrap; }
 
 footer { background: var(--wash); border-top: 1px solid var(--line); padding: 1.75rem 1.25rem; color: var(--muted); font-size: .95rem; }
 footer .wrap { max-width: 62rem; margin: 0 auto; }
