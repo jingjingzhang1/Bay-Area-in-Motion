@@ -16,7 +16,7 @@ canvas.drag{cursor:grabbing}
 #title h1{margin:0 0 4px;font-size:18px}
 #title p{margin:0;color:var(--mute);font-size:12.5px}
 #year{font-size:60px;font-weight:700;line-height:1;margin:10px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-#step{font-size:13px;min-height:2.8em}
+#step{font-size:13px;min-height:1px}
 #side{right:16px;top:16px;width:290px;padding:12px 14px}
 .h{margin:0 0 12px}.h:last-child{margin:0}
 .h b{display:block;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mute)}
@@ -33,6 +33,8 @@ button{font:inherit;color:var(--ink);background:rgba(255,255,255,.06);border:1px
 button:hover{background:rgba(255,255,255,.12)}
 button[aria-pressed=true]{background:var(--pink);color:#1a1205;border-color:var(--pink);font-weight:600}
 #foot{position:absolute;right:16px;bottom:16px;max-width:300px;text-align:right;font-size:11px;color:var(--mute)}
+#tip{position:absolute;pointer-events:none;padding:8px 10px;font-size:12px;display:none;max-width:240px;z-index:5}
+#tip b{display:block}
 @media(max-width:1000px){#side{display:none}#foot{display:none}#legend{bottom:76px}}
 </style>
 </head>
@@ -41,74 +43,88 @@ button[aria-pressed=true]{background:var(--pink);color:#1a1205;border-color:var(
   <canvas id="c" aria-label="Map of Bay Area job centers and commute flows by year"></canvas>
   <div id="title" class="glass">
     <h1>Job centers and commutes</h1>
-    <p>Pick a year. Gold dots show job centers, then lines show where people who live in one area commute to work in another.</p>
+    <p>Pick a year. Gold columns are job centers and rise with the jobs located there. Arcs of light show where people who live in one area commute to work in another. Zoom in to reveal smaller job centers.</p>
     <div id="year">2017</div>
     <div id="step"></div>
   </div>
   <div id="side" class="glass"></div>
   <div id="legend" class="glass"></div>
+  <div id="tip" class="glass"></div>
   <div id="dock" class="glass"><span>Year</span></div>
-  <div id="foot">Sources: LEHD LODES 2017–2023 (jobs and origin-destination), ACS 1-year (remote work). Commute lines add up commuters in ~6 km grid cells and show the 320 largest flows per year.</div>
+  <div id="foot">Drag to pan, scroll to zoom. Sources: LEHD LODES 2017–2023 (jobs and origin-destination), ACS 1-year (remote work). Commute lines add up commuters in ~6 km grid cells and show the 320 largest flows per year.</div>
 </div>
 <script>
 const D=/*__DATA__*/null;
 (()=>{
-/*__SHARED__*/
-const N=D.lon.length,Y=D.years,NY=Y.length,GOLD="#ffb703",CYAN="#4cc9f0",WHITE="#dbe7f3";
-const REF=quantile(D.wac.flat(),.99),HOLD=1500,FADE=1200,GROW=2400;
-const jcRadius=v=>2+7*Math.sqrt(Math.min(v/REF,1.3));
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),Y=D.years,NY=Y.length,N=D.lon.length;
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const GOLD="#ffb703",CYAN="#4cc9f0",WHITE="#dbe7f3",TILT=.85,ct=Math.cos(TILT),st=Math.sin(TILT);
+const COUNTY={"06001":"Alameda","06013":"Contra Costa","06041":"Marin","06055":"Napa","06075":"San Francisco","06081":"San Mateo","06085":"Santa Clara","06095":"Solano","06097":"Sonoma"};
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,clamp01=x=>Math.max(0,Math.min(1,x));
+const q=(a,p)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(p*(s.length-1))]};
+const REF=q(D.wac.flat(),.99);
+let W=0,H=0,dpr=1,dirty=true,view={k:1,cx:0,cy:0},home=null;
+const lonMin=Math.min(...D.lon),lonMax=Math.max(...D.lon),latMin=Math.min(...D.lat),latMax=Math.max(...D.lat),cos0=Math.cos((latMin+latMax)/2*Math.PI/180);
+const P=(lon,lat,z=0)=>[(lon-(lonMin+lonMax)/2)*cos0*view.k+view.cx,view.cy-(lat-(latMin+latMax)/2)*view.k*ct-z*st];
+const zs=()=>Math.pow(view.k/home.k,.4);
+function fit(){const w=(lonMax-lonMin)*cos0,h=latMax-latMin,k=Math.min((W-(W>900?440:60))/w,(H-250)/(h*ct));view={k,cx:W/2+(W>900?-10:0),cy:H/2+40};home={...view}}
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);fit();dirty=true}
+addEventListener("resize",resize);
+// ---- year state: columns morph between years, arcs cross-fade
+let cur=0,prev=0,t0=-1e9,tweenOn=false;const TW=1100;
+const val=(i,y)=>D.type[i][y]===2?D.wac[i][y]:0;
 const maxFlow=Math.max(...Object.values(D.flows).flat().map(f=>f[2]));
-// One tween per layer and year. Job centers and flow lines fade by alpha; flow lines also grow by prog.
-const mk=()=>({a0:0,a1:0,t0:0,dur:1});
-const JC=Y.map(mk),FA=Y.map(mk),FP=Y.map(()=>({a0:1,a1:1,t0:0,dur:1}));
-const val=(o,now)=>o.a0+(o.a1-o.a0)*ease(clamp01((now-o.t0)/o.dur));
-let busyUntil=0;
-function tween(o,to,start,dur,now){o.a0=val(o,now);o.a1=to;o.t0=start;o.dur=dur;busyUntil=Math.max(busyUntil,start+dur+60)}
-const delay=D.flows[Y[0]].map((_,i)=>((i*2654435761)%1000)/1000);
-let cur=-1;
-function go(i){const now=performance.now();if(i===cur)return;
- const hold=(cur>=0&&val(JC[cur],now)>.95)?HOLD:0,start=now+hold;
- for(let y=0;y<NY;y++){if(y===i)continue;tween(JC[y],0,start,FADE,now);tween(FA[y],0,start,FADE,now)}
- tween(JC[i],1,start,FADE,now);
- FA[i].a0=1;FA[i].a1=1;                  // flow lines of the new year are always full strength...
- FP[i].a0=0;FP[i].a1=0;FP[i].t0=0;FP[i].dur=1; // ...but hidden until they start growing
- tween(FP[i],1,start+FADE,GROW,now);
- cur=i;document.getElementById("year").textContent=Y[i];
- [...document.querySelectorAll("#dock button")].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));
- updateSide(i);dirty=true}
-function curveAt(x1,y1,x2,y2,t){const dx=x2-x1,dy=y2-y1,cx=(x1+x2)/2-dy*.18,cy=(y1+y2)/2+dx*.18,u=1-t;
- return[u*u*x1+2*u*t*cx+t*t*x2,u*u*y1+2*u*t*cy+t*t*y2]}
-function drawFlows(y,prog,alpha){
- const list=D.flows[Y[y]];if(alpha<=.01||prog<=.001)return;ctx.lineCap="round";
- for(let k=list.length-1;k>=0;k--){const[o,d,v,cross]=list[k];
-  const p=prog>=.999?1:clamp01(prog*1.6-delay[k]*.6);if(p<=0)continue;
-  const[x1,y1]=proj(...D.cells[o]),[x2,y2]=proj(...D.cells[d]);
-  ctx.globalAlpha=alpha*.55;ctx.strokeStyle=cross?CYAN:WHITE;ctx.lineWidth=(.5+2.6*Math.sqrt(v/maxFlow))*zoomScale();
-  ctx.beginPath();ctx.moveTo(x1,y1);const steps=Math.max(2,Math.round(14*p));
-  for(let s=1;s<=steps;s++){const[px,py]=curveAt(x1,y1,x2,y2,p*s/steps);ctx.lineTo(px,py)}ctx.stroke();
-  if(p<1){const[hx,hy]=curveAt(x1,y1,x2,y2,p);ctx.globalAlpha=alpha*.9;ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(hx,hy,1.6,0,6.283);ctx.fill()}}
- ctx.globalAlpha=1}
-let wasBusy=false;
-function frame(now){
- const busy=now<busyUntil;if(wasBusy&&!busy)dirty=true;wasBusy=busy;
- if(!busy&&!dirty){requestAnimationFrame(frame);return}
- dirty=false;ctx.clearRect(0,0,W,H);drawLand();
- ctx.fillStyle="#9fb0c4";ctx.globalAlpha=.1;
- for(let i=0;i<N;i++){const[x,y]=proj(D.lon[i],D.lat[i]);ctx.beginPath();ctx.arc(x,y,1.1*zoomScale(),0,6.283);ctx.fill()}
+let animate=!reduce,accepted=[],hover=-1;
+function go(i){if(i===cur&&!tweenOn)return;const now=performance.now(),e=tweenOn?ease(clamp01((now-t0)/TW)):1;
+ prev=tweenOn&&e<1?(e>.5?cur:prev):cur;if(i===cur)return;cur=i;t0=now;tweenOn=true;
+ document.getElementById("year").textContent=Y[i];
+ [...document.querySelectorAll("#dock button.yr")].forEach((b,k)=>b.setAttribute("aria-pressed",k===i));updateSide(i);dirty=true}
+const radius=v=>(2.2+3.6*Math.sqrt(Math.min(v/REF,1.3)))*zs();
+const heightOf=v=>95*Math.sqrt(Math.min(v/REF,1.7))*zs();
+function draw(now){
+ const e=tweenOn?ease(clamp01((now-t0)/TW)):1;if(tweenOn&&e>=1){tweenOn=false}
+ ctx.clearRect(0,0,W,H);
+ // land
+ ctx.lineWidth=1.2;ctx.strokeStyle="rgba(170,200,230,.6)";ctx.fillStyle="#1c2836";
+ for(const c of D.outlines)for(const ring of c.rings){ctx.beginPath();ring.forEach(([x,y],i)=>{const[p,r]=P(x,y);i?ctx.lineTo(p,r):ctx.moveTo(p,r)});ctx.closePath();ctx.fill();ctx.stroke()}
+ ctx.font="11px system-ui";ctx.textAlign="center";ctx.fillStyle="rgba(215,228,242,.75)";
+ {const[ox,oy]=P(-123.55,37.35);ctx.fillStyle="rgba(150,190,230,.55)";ctx.font="italic 13px system-ui";ctx.fillText("Pacific Ocean",ox,oy);ctx.font="11px system-ui";ctx.fillStyle="rgba(215,228,242,.75)"}
+ for(const[n,[x,y]]of Object.entries(D.centers)){const[p,r]=P(x,y);ctx.fillText(n.toUpperCase(),p,r+14)}
+ // columns: choose which to draw (size threshold that relaxes as you zoom, then skip overlaps)
+ const zr=view.k/home.k,minJobs=Math.max(500,4500/Math.pow(zr,1.3));
+ const cand=[];
+ for(let i=0;i<N;i++){const a=val(i,prev),b=val(i,cur),v=a+(b-a)*e;const big=Math.max(a,b);if(big<minJobs||v<80)continue;
+  const[x,y]=P(D.lon[i],D.lat[i]);if(x<-40||y<-160||x>W+40||y>H+40)continue;cand.push([i,v,x,y,big])}
+ cand.sort((p,r)=>r[4]-p[4]);
+ const grid=new Map(),CS=24;accepted=[];
+ for(const c of cand){const r=radius(c[1]),gx=Math.floor(c[2]/CS),gy=Math.floor(c[3]/CS);let ok=true;
+  for(let dx=-1;dx<=1&&ok;dx++)for(let dy=-1;dy<=1&&ok;dy++){const g=grid.get((gx+dx)+","+(gy+dy));if(g)for(const o of g){if(Math.hypot(o[2]-c[2],(o[3]-c[3])*1.6)<(o[5]+r+2)){ok=false;break}}}
+  if(!ok)continue;c[5]=r;const key=gx+","+gy;(grid.get(key)||grid.set(key,[]).get(key)).push(c);accepted.push(c)}
+ accepted.sort((p,r)=>p[3]-r[3]);
+ ctx.globalCompositeOperation="lighter";
+ for(const c of accepted){const g=ctx.createRadialGradient(c[2],c[3],0,c[2],c[3],c[5]*5);g.addColorStop(0,"rgba(255,190,40,.30)");g.addColorStop(1,"rgba(255,170,0,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(c[2],c[3],c[5]*5,c[5]*5*ct,0,0,6.283);ctx.fill()}
+ ctx.globalCompositeOperation="source-over";
+ for(const c of accepted){const[i,v,bx,by,,r]=c,h=heightOf(v),ty=by-h*st;
+  const gr=ctx.createLinearGradient(bx-r,0,bx+r,0);gr.addColorStop(0,"#9a6200");gr.addColorStop(.42,"#ffc233");gr.addColorStop(1,"#8f5a00");
+  ctx.globalAlpha=i===hover?1:.92;ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(bx-r,by);ctx.lineTo(bx-r,ty);ctx.ellipse(bx,ty,r,r*ct,0,Math.PI,0,true);ctx.lineTo(bx+r,by);ctx.ellipse(bx,by,r,r*ct,0,0,Math.PI);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#fff1c4";ctx.beginPath();ctx.ellipse(bx,ty,r,r*ct,0,0,6.283);ctx.fill();c[6]=ty}
  ctx.globalAlpha=1;
- let flowOn=0;
- for(let y=0;y<NY;y++){const al=val(FA[y],now),pr=val(FP[y],now);flowOn=Math.max(flowOn,al*Math.min(1,pr*2));drawFlows(y,pr,al)}
- for(let y=0;y<NY;y++){const a=val(JC[y],now);if(a<=.01)continue;const dim=1-.45*flowOn;
-  ctx.fillStyle=GOLD;ctx.globalAlpha=a*dim*.4;
-  for(let i=0;i<N;i++){if(D.type[i][y]!==2)continue;
-   const[x,py]=proj(D.lon[i],D.lat[i]);if(x<-30||py<-30||x>W+30||py>H+30)continue;
-   ctx.beginPath();ctx.arc(x,py,jcRadius(D.wac[i][y])*zoomScale(),0,6.283);ctx.fill()}}
- ctx.globalAlpha=1;drawLabels();
- const t=performance.now(),pr=cur>=0?val(FP[cur],t):0,jc=cur>=0?val(JC[cur],t):0;
- document.getElementById("step").textContent=pr>.02?"Lines: where people who live in one area commute to work in another.":(jc>.02?"Gold dots: job centers.":"");
- requestAnimationFrame(frame)}
-window.__state=()=>({cur,jc:JC.map(o=>+val(o,performance.now()).toFixed(2)),fa:FA.map(o=>+val(o,performance.now()).toFixed(2)),fp:FP.map(o=>+val(o,performance.now()).toFixed(2))});
-// side panel and legend
+ // arcs and moving light
+ const layers=[[cur,e]];if(e<1)layers.push([prev,1-e]);
+ ctx.globalCompositeOperation="lighter";ctx.lineCap="round";
+ for(const[yi,al]of layers){const list=D.flows[Y[yi]];
+  for(let k=list.length-1;k>=0;k--){const[o,d,v,cross]=list[k],[a1,b1]=D.cells[o],[a2,b2]=D.cells[d];
+   const s1=P(a1,b1),s2=P(a2,b2),dist=Math.hypot(s2[0]-s1[0],s2[1]-s1[1]),lift=(.3+.55*v/maxFlow)*dist*1.1;
+   const pt=t=>P(a1+(a2-a1)*t,b1+(b2-b1)*t,Math.sin(Math.PI*t)*lift/st*st);
+   const w=(.6+2.2*Math.sqrt(v/maxFlow))*Math.sqrt(zs());
+   ctx.strokeStyle=cross?`rgba(90,215,255,${.34*al})`:`rgba(235,245,255,${.26*al})`;ctx.lineWidth=w;
+   ctx.beginPath();for(let s=0;s<=18;s++){const[x,y]=pt(s/18);s?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+   if(animate){const n=1+Math.round(2*v/maxFlow);for(let m=0;m<n;m++){const base=((now*.00011*(.6+.8*((k*37)%10)/10))+(m/n)+((k*13)%100)/100)%1;
+    for(let tr=0;tr<6;tr++){const t=base-tr*.014;if(t<0)continue;const[x,y]=pt(t);ctx.fillStyle=cross?`rgba(150,230,255,${(.9-tr*.14)*al})`:`rgba(255,255,255,${(.85-tr*.13)*al})`;ctx.beginPath();ctx.arc(x,y,(1.5+1.3*Math.sqrt(v/maxFlow))*(1-tr*.1),0,6.283);ctx.fill()}}}}}
+ ctx.globalCompositeOperation="source-over";
+}
+function frame(now){if(tweenOn||animate||dirty){draw(now);dirty=false}requestAnimationFrame(frame)}
+// ---- side panel, legend, controls
 function spark(vals,idx,color){const ok=vals.filter(v=>v!=null),mn=Math.min(...ok),mx=Math.max(...ok),w=262,h=34,X=i=>6+i*(w-12)/(NY-1),Yv=v=>h-5-(v-mn)/((mx-mn)||1)*(h-10);
  let d="",pen=false;vals.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?"L":"M")+X(i)+" "+Yv(v);pen=true});const c=vals[idx];
  return`<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" opacity=".85"/>`+(c!=null?`<circle cx="${X(idx)}" cy="${Yv(c)}" r="4.5" fill="${color}"/>`:`<line x1="${X(idx)}" x2="${X(idx)}" y1="4" y2="${h-4}" stroke="${color}" stroke-dasharray="3 3"/>`)+`</svg>`}
@@ -118,17 +134,33 @@ function updateSide(i){const w=D.wfh[i];
  `<div class="h"><b>Job centers</b><div class="big">${jcN[i]}<small>tracts</small></div>${spark(jcN,i,GOLD)}<p>Tracts with at least 1.25 jobs per employed resident.</p></div>`+
  `<div class="h"><b>Commuting</b><div class="big">${D.cross_share[i].toFixed(1)}%<small>of in-region commutes cross a county line</small></div>${spark(D.cross_share,i,CYAN)}<p>Home and work both in the nine counties.</p></div>`+
  `<div class="h"><b>Remote work</b><div class="big">${w==null?"n/a":w.toFixed(1)+"%"}<small>${w==null?"no ACS 1-year for 2020":"of workers at home"}</small></div>${spark(D.wfh,i,"#b8f2a0")}<p>Average across counties.</p></div>`}
-const sizes=[1000,5000,20000],lr=sizes.map(jcRadius),mw=Math.max(...lr);
 document.getElementById("legend").innerHTML=
- `<div style="color:var(--mute);margin-bottom:4px">Gold dot = a job center. Bigger dot = more jobs located in the tract. Where dots overlap, the gold gets stronger.</div>`+
- `<div class="row"><svg width="${mw*6+40}" height="${mw*2+6}">`+lr.map((r,k)=>`<circle cx="${mw+k*(mw*2+14)}" cy="${mw+3}" r="${r}" fill="rgba(255,183,3,.55)"/>`).join("")+`</svg></div>`+
- `<div style="color:var(--mute);margin:-2px 0 6px">${sizes.map(s=>s.toLocaleString()).join(" · ")} jobs</div>`+
- `<div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="${CYAN}" stroke-width="2.5"/></svg>Commute crosses a county line</div>`+
- `<div class="row"><svg width="30" height="8"><line x1="0" y1="4" x2="30" y2="4" stroke="${WHITE}" stroke-width="2.5"/></svg>Commute stays in one county</div>`+
- `<div style="color:var(--mute)">Thicker line = more commuters. Lines run from home area to work area.</div>`;
+ `<div class="row"><svg width="34" height="34"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#9a6200"/><stop offset=".45" stop-color="#ffc233"/><stop offset="1" stop-color="#8f5a00"/></linearGradient></defs><rect x="11" y="8" width="12" height="22" fill="url(#g)"/><ellipse cx="17" cy="8" rx="6" ry="3.4" fill="#fff1c4"/></svg><span>Gold column = a job center. Taller = more jobs in the tract. Zoom in to see smaller ones.</span></div>`+
+ `<div class="row"><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="${CYAN}" stroke-width="2.5"/></svg>Commute crosses a county line</div>`+
+ `<div class="row"><svg width="34" height="8"><line x1="0" y1="4" x2="34" y2="4" stroke="${WHITE}" stroke-width="2.5"/></svg>Commute stays in one county</div>`+
+ `<div style="color:var(--mute)">Arcs run from home area to work area; moving light shows the direction. Thicker = more commuters.</div>`;
 const dock=document.getElementById("dock");
-Y.forEach((y,i)=>{const b=document.createElement("button");b.textContent=y;b.onclick=()=>go(i);dock.appendChild(b)});
-resize();go(0);requestAnimationFrame(frame);
+Y.forEach((y,i)=>{const b=document.createElement("button");b.className="yr";b.textContent=y;b.onclick=()=>go(i);dock.appendChild(b)});
+const fb=document.createElement("button");fb.textContent="Moving light";fb.setAttribute("aria-pressed",animate);fb.onclick=()=>{animate=!animate;fb.setAttribute("aria-pressed",animate);dirty=true};if(!reduce)dock.appendChild(fb);
+const rb=document.createElement("button");rb.textContent="Reset view";rb.onclick=()=>{view={...home};dirty=true};dock.appendChild(rb);
+// pan, zoom, hover
+let drag=null;const cvr=()=>cv.getBoundingClientRect();
+cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointerup",()=>{drag=null});
+cv.addEventListener("pointermove",e=>{if(drag){view.cx+=e.clientX-drag.x;view.cy+=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};dirty=true;return}
+ const r=cvr(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=-1;
+ for(let k=accepted.length-1;k>=0;k--){const c=accepted[k];if(Math.abs(mx-c[2])<=c[5]+3&&my<=c[3]+c[5]&&my>=(c[6]??c[3])-c[5]){best=k;break}}
+ const tip=document.getElementById("tip");if(best<0){hover=-1;tip.style.display="none";return}
+ const c=accepted[best],i=c[0];hover=i;
+ tip.innerHTML=`<b>Job center in ${COUNTY[D.ids[i].slice(0,5)]||""}</b>${Math.round(c[1]).toLocaleString()} jobs in tract ${D.ids[i].slice(5)}<br><span style="color:var(--mute)">${Y[cur]}</span>`;
+ tip.style.display="block";tip.style.left=Math.min(mx+14,W-250)+"px";tip.style.top=Math.max(8,my-10)+"px";dirty=true});
+cv.addEventListener("pointerleave",()=>{hover=-1;document.getElementById("tip").style.display="none"});
+cv.addEventListener("wheel",e=>{e.preventDefault();const r=cvr(),mx=e.clientX-r.left,my=e.clientY-r.top,f=Math.exp(-e.deltaY*.0015),k2=Math.max(home.k*.8,Math.min(home.k*14,view.k*f)),g=k2/view.k;
+ view.cx=mx-(mx-view.cx)*g;view.cy=my-(my-view.cy)*g;view.k=k2;dirty=true},{passive:false});
+window.__state=()=>({cur,prev,tweenOn,accepted:accepted.length});
+resize();updateSide(0);go(0);document.getElementById("year").textContent=Y[0];
+[...document.querySelectorAll("#dock button.yr")][0].setAttribute("aria-pressed",true);
+requestAnimationFrame(frame);
 })();
 </script>
 </body>

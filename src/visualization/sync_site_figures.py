@@ -20,7 +20,7 @@ SITE_FIGURES = [
     "fig_inbound_outbound_by_county.png",
 ]
 # The job-center map is written straight into docs/maps/ by its own script.
-SITE_MAPS = ["hf4_net_jobs_animated.html", "population_twinkle_map.html", "job_center_flows_map.html"]
+SITE_MAPS = ["hf4_net_jobs_animated.html", "job_center_flows_map.html", "remote_work_map.html"]
 
 
 def copy_files(names, source_dir, target_dir):
