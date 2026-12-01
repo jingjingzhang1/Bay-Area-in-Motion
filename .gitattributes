@@ -17,3 +17,9 @@
 /outputs/figures/Covid_pop_change.png -text
 /outputs/acs_cleaning/** -text
 /reports/Covid_pop_change.pdf -text
+
+# Keep the GitHub language bar about our code: generated map pages and site copies are not source.
+/docs/maps/*.html linguist-generated
+/outputs/maps/*.html linguist-generated
+/outputs/**/*.html linguist-generated
+/data/**/*.html linguist-generated
