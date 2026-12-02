@@ -18,51 +18,59 @@
     </div>
   </header>
 
-  <section class="hero" aria-label="The Bay Area in motion: job centers and commutes, and remote work">
-    <div class="herotabs" role="tablist">
-      <button id="tab-jobs" role="tab" aria-selected="true" aria-controls="pane-jobs">Job centers and commutes</button>
-      <button id="tab-pop" role="tab" aria-selected="false" aria-controls="pane-pop">Remote work</button>
-    </div>
-    <div id="pane-jobs" role="tabpanel">
-      <iframe class="heroframe" src="maps/job_center_flows_map.html" title="Map of Bay Area job centers and commute flows with a year selector, 2017 to 2023" loading="eager"></iframe>
-      <p class="maplink wrap"><a href="maps/job_center_flows_map.html">Open full screen</a>. Pick a year: gold columns are job centers, and taller columns have more jobs. Crowded areas merge into one thick column; zoom in to split them. Arcs rise from where workers live and land on the job center they commute to: blue from bedroom communities, white from balanced areas, red from other job centers. Each year shows 360 arcs from roughly 6 km home areas to job-center tracts, split between the three colours in the same proportion as all commuters into job centers (the largest flows of each kind), not every commute.</p>
-    </div>
-    <div id="pane-pop" role="tabpanel" hidden>
-      <iframe class="heroframe" data-src="maps/remote_work_map.html" title="Map of the nine Bay Area counties raised by the share of workers who work from home, 2017 to 2023" loading="lazy"></iframe>
-      <p class="maplink wrap"><a href="maps/remote_work_map.html">Open full screen</a>. Each county rises with the share of its resident workers who mainly work from home. Drag to turn the map and compare close counties from another side (ACS 1-year; no 2020 estimate was released, and Napa is missing for 2021 and 2022).</p>
-    </div>
-    <script>
-      (function () {
-        var tabs = [["tab-jobs", "pane-jobs"], ["tab-pop", "pane-pop"]];
-        tabs.forEach(function (pair) {
-          document.getElementById(pair[0]).addEventListener("click", function () {
-            tabs.forEach(function (other) {
-              var on = other[0] === pair[0];
-              document.getElementById(other[0]).setAttribute("aria-selected", on);
-              document.getElementById(other[1]).hidden = !on;
-            });
-            var frame = document.querySelector("#" + pair[1] + " iframe");
-            if (frame.dataset.src && !frame.src) { frame.src = frame.dataset.src; }
-          });
-        });
-      })();
-    </script>
-  </section>
-
-  <nav class="top" aria-label="Sections">
-    <ul>
-      <li><a href="#overview">Overview</a></li>
-      <li><a href="#data">Data &amp; methods</a></li>
-      <li><a href="#remote-work">Remote work &amp; daytime population</a></li>
-      <li><a href="#job-centers">Job centers</a></li>
-      <li><a href="#earnings">Earnings bands</a></li>
-      <li><a href="#maps">Interactive maps</a></li>
-      <li><a href="#scale">Scale (MAUP)</a></li>
-      <li><a href="#limits">Limits</a></li>
-      <li><a href="#conclusion">Conclusion</a></li>
-      <li><a href="#team">Team</a></li>
-    </ul>
-  </nav>
+  <div class="layout">
+    <nav class="side" aria-label="Sections">
+      <p class="navtitle">On this page</p>
+      <ul>
+        <li><a href="#glance">Maps at a glance</a></li>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#data">Data &amp; methods</a></li>
+        <li><a href="#remote-work">Remote work &amp; daytime population</a></li>
+        <li><a href="#job-centers">Job centers</a></li>
+        <li><a href="#earnings">Earnings bands</a></li>
+        <li><a href="#maps">Interactive maps</a></li>
+        <li><a href="#scale">Scale (MAUP)</a></li>
+        <li><a href="#limits">Limits</a></li>
+        <li><a href="#conclusion">Conclusion</a></li>
+        <li><a href="#team">Team</a></li>
+      </ul>
+    </nav>
+    <div class="content">
+      <section id="glance" class="glance" aria-label="Maps at a glance">
+        <h2>Maps at a glance</h2>
+        <p class="lede">Two maps sum up the story. Each picture shows 2023; open a map to change the year, zoom and rotate.</p>
+        <div class="cards">
+          <article class="card">
+            <img src="figures/hero_jobs_preview.jpg" alt="Three-dimensional map of the Bay Area in 2023: gold columns mark job centers, tallest in San Francisco, Oakland and Silicon Valley, with arcs of commuters landing on them from surrounding home areas." width="1100" height="700">
+            <div class="cardbody">
+              <h3>Job centers and commutes</h3>
+              <p>Gold columns are job centers, taller where there are more jobs. Arcs run from where workers live to the job center they commute to.</p>
+              <p class="stat"><strong>70.5%</strong> of commutes within the region ended in a job center in 2023, and about three quarters of those started in bedroom communities.</p>
+              <p class="actions"><button type="button" data-open="pane-jobs">Explore the map</button> <a href="maps/job_center_flows_map.html">Full screen</a></p>
+            </div>
+          </article>
+          <article class="card">
+            <img src="figures/hero_remote_preview.jpg" alt="Three-dimensional map of the nine Bay Area counties in 2023, each raised by its work-from-home share: Marin 26.3%, San Francisco 24.4%, Alameda 20.4%, down to Solano 11.1%." width="1100" height="700">
+            <div class="cardbody">
+              <h3>Remote work</h3>
+              <p>Each county rises with the share of its resident workers who mainly work from home.</p>
+              <p class="stat"><strong>24.4%</strong> of San Francisco's workers worked from home in 2023, up from 7.4% in 2019. Marin was highest at 26.3%.</p>
+              <p class="actions"><button type="button" data-open="pane-remote">Explore the map</button> <a href="maps/remote_work_map.html">Full screen</a></p>
+            </div>
+          </article>
+        </div>
+        <div id="stage" class="stage" hidden>
+          <div id="pane-jobs" class="pane" hidden>
+            <div class="mapwrap dark"><iframe class="heroframe" data-src="maps/job_center_flows_map.html" title="Map of Bay Area job centers and commute flows with a year selector, 2017 to 2023"></iframe></div>
+            <p class="maplink">Pick a year: gold columns are job centers, and taller columns have more jobs. Crowded areas merge into one thick column; zoom in to split them. Arcs rise from where workers live and land on the job center they commute to: blue from bedroom communities, white from balanced areas, red from other job centers. Each year shows 360 arcs from roughly 6 km home areas to job-center tracts, split between the three colours in the same proportion as all commuters into job centers (the largest flows of each kind), not every commute.</p>
+          </div>
+          <div id="pane-remote" class="pane" hidden>
+            <div class="mapwrap dark"><iframe class="heroframe" data-src="maps/remote_work_map.html" title="Map of the nine Bay Area counties raised by the share of workers who work from home, 2017 to 2023"></iframe></div>
+            <p class="maplink">Each county rises with the share of its resident workers who mainly work from home. Drag to turn the map and compare close counties from another side (ACS 1-year; no 2020 estimate was released, and Napa is missing for 2021 and 2022).</p>
+          </div>
+          <p class="actions"><button type="button" id="closestage">Close the map</button></p>
+        </div>
+      </section>
 
   <main id="main">
 
@@ -168,16 +176,16 @@
     <section id="maps">
 
       <h2>Interactive maps</h2>
-      <p>Use the slider to move between years. Each map also has a link to open it full screen. The job-center and commute map and the population map are at the top of the page.</p>
+      <p>Use the slider to move between years. Each map also has a link to open it full screen. The job-center and commute map and the remote-work map are under <a href="#glance">Maps at a glance</a> at the top of the page.</p>
 
       <h3>Net jobs by census tract, 2017&ndash;2023</h3>
       <p>Orange tracts host more jobs than their residents hold; blue tracts house residents who hold more jobs than local workplaces host. Press Play to step through the years. The color classes (800, 1,900 and 2,900 jobs) are fixed across all years, so colors can be compared from year to year. Between 2017 and 2023, 41 tracts went from a workplace surplus to a residence surplus and 39 went the other way.</p>
-      <iframe class="mapframe" src="maps/hf4_net_jobs_animated.html" title="Animated map of net jobs (jobs at workplaces minus jobs held by residents) by census tract, 2017 to 2023" loading="lazy"></iframe>
+      <div class="mapwrap"><iframe class="mapframe" src="maps/hf4_net_jobs_animated.html" title="Animated map of net jobs (jobs at workplaces minus jobs held by residents) by census tract, 2017 to 2023" loading="lazy"></iframe></div>
       <p class="maplink"><a href="maps/hf4_net_jobs_animated.html">Open the net jobs map full screen</a></p>
 
       <h3>Job-center classification by census tract</h3>
       <p>Explore job centers, balanced areas and bedroom communities across the nine Bay Area counties from 2017 to 2023. Use the year slider or press Play to view changes over time. Enable Highlight Classification Changes to explore the 134 tracts with different classifications in 2017 and 2023. Select a specific transition to see where it occurred. Click a tract for its details, and scroll down to compare county-level statistics and read the key findings. Open the full-screen map for the complete experience.</p>
-      <iframe class="mapframe" src="maps/job_center_classification.html" title="Interactive map of job-center classification by census tract with a year slider" loading="lazy"></iframe>
+      <div class="mapwrap"><iframe class="mapframe" src="maps/job_center_classification.html" title="Interactive map of job-center classification by census tract with a year slider" loading="lazy"></iframe></div>
       <p class="maplink"><a href="maps/job_center_classification.html">Open the job-center map full screen</a></p>
       <h3>Which counties changed most?</h3>
       <p>The map shows where tracts changed class; this table ranks the counties. San Francisco, Sonoma and Alameda had the highest share of tracts change class between 2017 and 2023. Contra Costa was the only county to gain several job centers (35 to 38), while San Francisco, Alameda, Solano and Sonoma each lost two or three. Most tracts in every county kept their class, so the overall pattern of job centers and bedroom communities stayed largely the same.</p>
@@ -247,6 +255,8 @@
     </section>
 
   </main>
+    </div>
+  </div>
 
   <footer>
     <div class="wrap">
@@ -254,5 +264,51 @@
       <p>UC Berkeley CY PLAN 101 &middot; Team 404: Static Not Found</p>
     </div>
   </footer>
+  <script>
+    (function () {
+      // Maps only take the mouse wheel and touch after a click, so the page keeps scrolling past them.
+      document.querySelectorAll(".mapwrap").forEach(function (wrap) {
+        var guard = document.createElement("button");
+        guard.type = "button";
+        guard.className = "mapguard";
+        guard.innerHTML = "<span>Click to use the map</span>";
+        guard.addEventListener("click", function () { wrap.classList.add("active"); });
+        wrap.appendChild(guard);
+        wrap.addEventListener("mouseleave", function () { wrap.classList.remove("active"); });
+      });
+      document.addEventListener("touchstart", function (e) {
+        document.querySelectorAll(".mapwrap.active").forEach(function (w) { if (!w.contains(e.target)) w.classList.remove("active"); });
+      }, { passive: true });
+      var stage = document.getElementById("stage");
+      document.querySelectorAll("[data-open]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          stage.hidden = false;
+          document.querySelectorAll("#stage .pane").forEach(function (pane) {
+            pane.hidden = pane.id !== button.dataset.open;
+            var frame = pane.querySelector("iframe");
+            if (!pane.hidden && !frame.src) frame.src = frame.dataset.src;
+          });
+          stage.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+      // Highlight the section being read in the side list.
+      var links = {};
+      document.querySelectorAll("nav.side a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
+      if ("IntersectionObserver" in window) {
+        var seen = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) {
+            if (e.isIntersecting && links[e.target.id]) {
+              Object.keys(links).forEach(function (k) { links[k].classList.toggle("current", k === e.target.id); });
+            }
+          });
+        }, { rootMargin: "0px 0px -70% 0px" });
+        Object.keys(links).forEach(function (id) { var el = document.getElementById(id); if (el) seen.observe(el); });
+      }
+      document.getElementById("closestage").addEventListener("click", function () {
+        stage.hidden = true;
+        document.getElementById("glance").scrollIntoView({ behavior: "smooth" });
+      });
+    })();
+  </script>
 </body>
 </html>
