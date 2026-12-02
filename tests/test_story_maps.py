@@ -26,12 +26,15 @@ class StoryMapsTest(unittest.TestCase):
 
     def test_flow_map(self):
         html, d = payload(story_maps.OUT["flows"])
-        n = len(d["cells"])
-        self.assertEqual(set(d["flows"]), {str(y) for y in d["years"]})
-        for year, rows in d["flows"].items():
-            self.assertEqual(len(rows), story_maps.TOP_FLOWS)
-            for o, dest, v, cross in rows:
-                self.assertTrue(0 <= o < n and 0 <= dest < n and o != dest and v > 0 and cross in (0, 1))
+        n, tracts = len(d["cells"]), len(d["lon"])
+        self.assertEqual(set(d["jflows"]), {str(y) for y in d["years"]})
+        for year, rows in d["jflows"].items():
+            j = d["years"].index(int(year))
+            self.assertEqual(len(rows), story_maps.TOP_JC_FLOWS)
+            for o, home_type, dest, v in rows:
+                self.assertTrue(0 <= o < n and 0 <= dest < tracts and v > 0 and home_type in (0, 1, 2))
+                self.assertEqual(d["type"][dest][j], 2)          # every arc ends at a job center that year
+            self.assertAlmostEqual(sum(map(sum, d["mix"][year])), 100, delta=0.1)
         self.assertEqual(len(d["cross_share"]), 7)
         self.assertNotRegex(html, r'(src|href)="https?://')
 
