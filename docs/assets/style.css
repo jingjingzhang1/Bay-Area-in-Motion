@@ -115,3 +115,9 @@ footer .wrap { max-width: 62rem; margin: 0 auto; }
 details.check { margin: .25rem 0 1.5rem; max-width: 46rem; border: 1px solid var(--line); border-radius: 6px; padding: .5rem .9rem; background: var(--wash); }
 details.check summary { cursor: pointer; font-weight: 600; color: var(--teal-dark); }
 details.check figure { margin: .9rem 0 .4rem; }
+
+.headlines { padding-left: 1.2rem; }
+.headlines li { margin: .35rem 0; }
+.headlines li a { font-size: .9rem; white-space: nowrap; }
+table.decisions { max-width: none; font-size: .9rem; }
+table.decisions td:first-child { width: 24%; }

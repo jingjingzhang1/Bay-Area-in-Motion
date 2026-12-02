@@ -22,7 +22,7 @@
     <nav class="side" aria-label="Sections">
       <p class="navtitle">On this page</p>
       <ul>
-        <li><a href="#glance">Maps at a glance</a></li>
+        <li><a href="#glance">Results at a glance</a></li>
         <li><a href="#overview">Overview</a></li>
         <li><a href="#data">Data &amp; methods</a></li>
         <li><a href="#remote-work">Remote work &amp; daytime population</a></li>
@@ -36,9 +36,15 @@
       </ul>
     </nav>
     <div class="content">
-      <section id="glance" class="glance" aria-label="Maps at a glance">
-        <h2>Maps at a glance</h2>
-        <p class="lede">Two maps sum up the story. Each picture shows 2023; open a map to change the year, zoom and rotate.</p>
+      <section id="glance" class="glance" aria-label="Results at a glance">
+        <h2>Results at a glance</h2>
+        <ul class="headlines">
+          <li><strong>Job centers barely moved.</strong> 343 job-center tracts in 2017, 337 in 2023, and jobs were no less concentrated after 2019. <a href="#job-centers">Job centers</a></li>
+          <li><strong>Commuting still runs from bedroom communities to job centers.</strong> About 71% of commutes within the region end in a job-center tract every year. <a href="#job-centers">Commuting</a></li>
+          <li><strong>Remote work pulled the two daytime estimates apart, most clearly in San Francisco.</strong> Working from home rose from 7.4% to 24.4%, and the survey-based daytime estimate ended 104,000 below the job-records one, far beyond its margin of error. <a href="#remote-work">Remote work</a></li>
+          <li><strong>The growing job surplus was in high-earnings jobs.</strong> It rose by about 98,000, half of it in San Francisco, while lower earnings bands shrank. <a href="#earnings">Earnings bands</a></li>
+        </ul>
+        <p class="lede">Two maps picture the story. Each still shows 2023; open a map to change the year, zoom and rotate. The detailed tract maps are further down under <a href="#maps">Interactive maps</a>.</p>
         <div class="cards">
           <article class="card">
             <img src="figures/hero_jobs_preview.jpg" alt="Three-dimensional map of the Bay Area in 2023: gold columns mark job centers, tallest in San Francisco, Oakland and Silicon Valley, with arcs of commuters landing on them from surrounding home areas." width="1100" height="700">
@@ -76,10 +82,17 @@
 
     <section id="overview">
       <h2>Overview</h2>
-      <p class="lede">Remote work changed where people spend the working day. We ask how that shows up in the Bay Area's jobs and commuting data, and how much the answer depends on the size of the area we look at.</p>
+      <p class="lede">Since 2020, many Bay Area workers no longer travel to the office every day. Job counts still place those jobs at the employer's address, so the region's employment maps can look unchanged while far fewer people are actually in job centers during the day. We set out to measure that gap.</p>
+      <p><strong>Why it matters.</strong> Planners use where jobs are to estimate how many people are in a place during the day: to size transit service and parking, to plan downtown recovery, and to plan for emergencies, where the daytime population, not the night-time one, is what matters. If remote work has separated jobs from people, plans built on job locations alone will overstate daytime crowds in job centers and understate them in residential areas. The Metropolitan Transportation Commission (MTC), which plans transportation for the nine counties and mentored this project, is one of the agencies that plans with this kind of information.</p>
       <p><strong>Research question.</strong> How did commuting patterns, job centers and daytime population change across the nine San Francisco Bay Area counties between 2017 and 2023, and how do the findings change with geographic scale (county, city and census tract)?</p>
-      <p>The counties are Alameda, Contra Costa, Marin, Napa, San Francisco, San Mateo, Santa Clara, Solano and Sonoma. Our results describe patterns in this region and period. They show association, not cause, and say nothing about individual workers.</p>
-      <!-- JZ6: replace this overview with the final intro (research question, why it matters, preview of findings). -->
+      <p>We test three ideas:</p>
+      <ul>
+        <li><strong>Hypothesis 1, job centers:</strong> did the Bay Area's job centers shrink or spread out after 2019, or stay where they were?</li>
+        <li><strong>Hypothesis 2, remote work:</strong> do two ways of estimating daytime population, one from a survey of where people work (ACS) and one from employer job records (LODES), drift apart where working from home rose most?</li>
+        <li><strong>Hypothesis 3, earnings:</strong> did the balance of jobs and resident workers change differently for lower- and higher-earning jobs?</li>
+      </ul>
+      <p><strong>In short,</strong> job centers stayed put and most commutes still end in them, but in San Francisco the survey now puts far fewer people in the city during the workday than job records do, and the jobs that grew were mostly high-earning ones. <a href="#glance">Results at a glance</a> has the headline numbers and the <a href="#conclusion">Conclusion</a> answers each hypothesis.</p>
+      <p>The counties are Alameda, Contra Costa, Marin, Napa, San Francisco, San Mateo, Santa Clara, Solano and Sonoma, with neighboring San Joaquin as a comparison in Hypothesis 2. Our results describe patterns in this region and period. They show association, not cause, and say nothing about individual workers.</p>
     </section>
 
     <section id="data">
@@ -94,7 +107,27 @@
         </tbody>
       </table>
       <p>All analysis is in Python and reproducible from the <a href="https://github.com/jingjingzhang1/Bay-Area-in-Motion">GitHub repository</a>. Daytime population here is a commuting-based estimate: resident population plus jobs located in the area minus jobs held by its residents. It is not a count of people physically present.</p>
-      <!-- JZ6: add cleaning rules, alternatives considered and the spatial-unit justification. -->
+      <h3>How we cleaned the data, and why</h3>
+      <p>Each choice below changes what the numbers can say, so we give the reason and the main alternative we considered. Row counts before and after each step are logged in the repository (<a href="https://github.com/jingjingzhang1/Bay-Area-in-Motion/blob/main/outputs/tables/od_row_log.csv">OD row log</a>).</p>
+      <div class="tablewrap">
+      <table class="decisions">
+        <thead><tr><th>Decision</th><th>Why</th><th>Alternative we considered</th></tr></thead>
+        <tbody>
+          <tr><td>Count <strong>primary jobs only</strong> (LODES &ldquo;JT01&rdquo;)</td><td>Daytime population counts people, and each worker is in one place at a time. JT01 keeps one job per worker, the highest-paying one.</td><td>All jobs (JT00). Someone with two jobs would be counted twice, inflating the daytime population of places with many second jobs.</td></tr>
+          <tr><td>Use the <strong>California &ldquo;main&rdquo; commuting files</strong> only</td><td>They cover workers who live and work in California, which is our commuting question. As a check, these flows add up to 98.7&ndash;99.4% of each county's job totals in every year.</td><td>Adding the &ldquo;aux&rdquo; files for out-of-state residents. They are a small share and not part of in-state commuting.</td></tr>
+          <tr><td>Keep commutes that <strong>start or end</strong> in the nine counties</td><td>Daytime population includes people who come in from outside, such as San Joaquin residents with Bay Area jobs, and excludes residents who leave. Dropping either side would bias it.</td><td>Only commutes with both ends in the region. Simpler, but it misses commuters who cross the region's edge. Our commute maps and the cross-county share do use in-region flows only, and say so.</td></tr>
+          <tr><td>Read every ID (block, tract, county) as <strong>text</strong></td><td>IDs like &ldquo;06001&rdquo; start with zero; read as numbers they lose it and joins between files fail silently.</td><td>None: this is required for correct joins.</td></tr>
+          <tr><td>Set a tract's jobs or resident workers to <strong>0</strong> when LODES has no row for it</td><td>LODES omits blocks with no jobs, so a missing row means zero, not unknown.</td><td>Dropping the tract, which would delete real places with no jobs (or no residents) from the map.</td></tr>
+          <tr><td><strong>Drop 7 water-only tracts</strong>, and leave the Farallon Islands tract off the maps</td><td>No one lives or works on open water. The Farallon Islands have no residents, yet LODES places 130&ndash;190 resident workers there each year, which looks like a coding artifact and would show as a lone dot in the ocean.</td><td>Keeping them, which adds empty or misleading tracts.</td></tr>
+          <tr><td>Hold each tract's population at its <strong>2023 ACS 5-year</strong> estimate in every year</td><td>Tract population comes only as 5-year averages, and consecutive releases share four of their five years, so year-to-year differences are mostly overlap. Holding it fixed means changes in the tract daytime estimate come from jobs and commuting, which is what we study.</td><td>A different 5-year release for each year. It looks more current but mixes years together; the cost of our choice is that real population change is not in the tract estimates.</td></tr>
+          <tr><td><strong>Leave 2020 blank</strong> in all ACS series, with no interpolation</td><td>The Census Bureau did not publish standard 2020 ACS 1-year data because the pandemic disrupted collection. Interpolating would invent a value for the most disrupted year of all.</td><td>The Census Bureau's experimental 2020 estimates, which it says are not comparable with other years, or a straight line from 2019 to 2021.</td></tr>
+          <tr><td><strong>Leave Napa 2021&ndash;22 blank</strong></td><td>The ACS did not publish Napa's resident-worker estimates for those years.</td><td>Filling from neighboring years, which would hide a real gap in the data.</td></tr>
+          <tr><td>Use <strong>ACS 1-year</strong> estimates for counties</td><td>We need separate before and after years; 1-year estimates exist for all ten counties because each has more than 65,000 people.</td><td>ACS 5-year estimates: smaller margins of error, but each one blends five years, so 2019 and 2023 would overlap.</td></tr>
+          <tr><td>Flag tracts with <strong>fewer than 500 residents</strong> and leave them out of per-resident ratios</td><td>A ratio with a tiny denominator swings wildly with a few jobs.</td><td>Keeping them, which puts a handful of near-empty tracts at the top of every ranking.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <!-- CK2b (Chiahao): add why census tracts (plus city and county) and the WAC/RAC ratio, with alternatives. -->
     </section>
 
     <section id="remote-work">
@@ -176,6 +209,19 @@
         <img src="figures/fig_ck2_case_study_trends.png" alt="Line chart of workplace jobs in three case-study areas, Downtown San Francisco, Downtown San Jose and Dublin/Pleasanton, indexed so that 2019 equals 100. All three dip in 2020 and 2021 and return to about 100 by 2023." width="1800" height="1080" loading="lazy">
         <figcaption><strong>Jobs in three case-study areas dipped in 2020&ndash;21 and recovered by 2023.</strong> Downtown San Francisco fell furthest, to about 89% of its 2019 level in 2021. By 2023 all three were within about 0.5% of 2019: Downtown San Francisco &minus;0.1%, Downtown San Jose +0.5%, Dublin/Pleasanton +0.3%. The areas are approximate groups of tracts, not official downtown boundaries. Source: LEHD LODES8 WAC.</figcaption>
       </figure>
+      <h3>The biggest tract changes, and why they need care</h3>
+      <figure>
+        <img src="figures/fig_lodes_tract_gain_loss.png" alt="Horizontal bar chart of the ten census tracts with the largest gains and the ten with the largest losses in net jobs from 2017 to 2023, labeled by area. The largest gain is in east Cupertino (+41,000) and the largest loss in the Mission / SoMa West area of San Francisco (&minus;40,000)." width="2081" height="1503" loading="lazy">
+        <figcaption><strong>The largest tract changes are concentrated in Santa Clara and San Francisco, and many come in neighboring pairs.</strong> Net jobs = jobs located in the tract minus employed residents. Area names are approximate, read from each tract's location. Source: LEHD LODES8 WAC and RAC, 2017 and 2023.</figcaption>
+      </figure>
+      <p><strong>Where these tracts are.</strong> They are almost all in the region's largest employment areas: San Francisco's SoMa, Civic Center and Mission, the Stanford campus and research park, Cupertino, north Santa Clara and North San Jose, Menlo Park's bayfront, and central Berkeley. A typical tract changed by fewer than 200 net jobs (half of all tracts moved between &minus;132 and +201), so these tracts changed 50 to 200 times as much as a typical one.</p>
+      <p><strong>Why they are outliers.</strong> Three patterns explain most of them:</p>
+      <ul>
+        <li><strong>Jobs recorded at a new address, not new jobs.</strong> Several of the biggest gains sit right next to equally big losses. East Cupertino gained 41,000 net jobs while the neighboring west Cupertino tract lost 26,000, almost all between 2017 and 2019, which is consistent with a large employer moving to a new campus nearby. The UC Berkeley campus tract lost about 10,700 jobs in 2019 and downtown Berkeley, next to it, gained 14,000 in 2021; Stanford's tracts gained and lost in a similar way. LODES places jobs at the address an employer reports, so a move or a change in reporting shifts thousands of jobs between tracts at once.</li>
+        <li><strong>Real growth on large tech and office campuses.</strong> Menlo Park's bayfront (+14,600), north Santa Clara (+12,500), North San Jose (+10,600) and SoMa near the Transbay Transit Center (+10,300) gained jobs over several years rather than in one jump, and have no matching loss next door.</li>
+        <li><strong>Many changes happened before COVID.</strong> In Cupertino, on the UC Berkeley campus and in the tract near Dixon in Solano (&minus;13,000), the change came between 2017 and 2019, so these outliers say nothing about remote work.</li>
+      </ul>
+      <p>This is why we read tract maps at fixed color classes and lean on county and regional totals for our conclusions: at tract level, one employer's address can outweigh everything else. San Francisco's largest loss (about 40,000 jobs in a Mission / SoMa West tract, mostly between 2019 and 2023) is the hardest to read: it may combine real losses with jobs reported at a different address, and LODES alone cannot tell them apart.</p>
       <div class="caveat">
         <p><strong>What this cannot show.</strong> LODES records where employers report jobs, not where people spend the day, so these results say little about remote work directly. Regional figures can also hide large changes in single neighborhoods.</p>
       </div>
@@ -207,7 +253,7 @@
     <section id="maps">
 
       <h2>Interactive maps</h2>
-      <p>Use the slider to move between years. Each map also has a link to open it full screen. The job-center and commute map and the remote-work map are under <a href="#glance">Maps at a glance</a> at the top of the page.</p>
+      <p>Use the slider to move between years. Each map also has a link to open it full screen. The job-center and commute map and the remote-work map are under <a href="#glance">Results at a glance</a> at the top of the page.</p>
 
       <h3>Net jobs by census tract, 2017&ndash;2023</h3>
       <p>Orange tracts host more jobs than their residents hold; blue tracts house residents who hold more jobs than local workplaces host. Press Play to step through the years. The color classes (800, 1,900 and 2,900 jobs) are fixed across all years, so colors can be compared from year to year. Between 2017 and 2023, 41 tracts went from a workplace surplus to a residence surplus and 39 went the other way.</p>
