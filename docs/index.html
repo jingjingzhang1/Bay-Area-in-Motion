@@ -101,19 +101,20 @@
       <span class="tag">Hypothesis 2</span>
       <h2>Remote work and daytime population</h2>
       <p>Working from home rose in every county, and the two daytime-population estimates we can build (one from LODES jobs, one from ACS commuting) tell different stories in a few places. We look at both.</p>
+      <p><strong>Reading the charts.</strong> Daytime population = residents + people who work in the county &minus; residents who work somewhere else. We build it two ways. <em>ACS</em> uses a survey that asks residents where they work, so someone working from home counts at home. <em>LODES</em> uses employer job records, which count a job at the employer's address even when the worker stays home. If the ACS estimate is <strong>below</strong> LODES, the survey puts fewer people in the county during the day than job records suggest, as expected in job-center counties when people work from home. If it is <strong>above</strong>, the survey puts more people there by day, as expected in residential counties. We group counties by which way this gap went in 2023.</p>
 
       <figure>
-        <img src="figures/fig_h2_remote_work_before_after_categories.png" alt="Paired 2019 and 2023 work-from-home shares for ten counties, grouped by their 2023 daytime-estimate gap." width="3041" height="1088">
+        <img src="figures/fig_h2_remote_work_before_after_categories.png" alt="Paired 2019 and 2023 work-from-home shares for ten counties, grouped by their 2023 daytime-estimate gap." width="3046" height="1088">
         <figcaption><strong>Working from home rose in every comparison county.</strong> Marin and San Francisco had the highest shares in 2023, at 26.3% and 24.4%. Source: ACS 1-year table B08301.</figcaption>
       </figure>
 
       <figure>
-        <img src="figures/fig_h2_daytime_estimates_by_county_categories.png" alt="Ten county panels grouped by their 2023 daytime-estimate gap, with ACS and LODES lines from 2017 through 2023." width="2318" height="2100">
+        <img src="figures/fig_h2_daytime_estimates_by_county_categories.png" alt="Ten county panels grouped by their 2023 daytime-estimate gap, with ACS and LODES lines from 2017 through 2023." width="2407" height="2100">
         <figcaption><strong>San Francisco had the largest gap in 2023.</strong> ACS estimated about 104,000 fewer people than LODES. Each panel has its own vertical scale. Both estimates require ACS resident population, which is unavailable in 2020. Sources: ACS 1-year and LEHD LODES v8.</figcaption>
       </figure>
 
       <figure>
-        <img src="figures/fig_acs_wfh_share_by_county_categories.png" alt="Three panels show annual work-from-home shares grouped by the 2023 daytime-estimate gap, on a shared percentage scale." width="2683" height="1144">
+        <img src="figures/fig_acs_wfh_share_by_county_categories.png" alt="Three panels show annual work-from-home shares grouped by the 2023 daytime-estimate gap, on a shared percentage scale." width="2686" height="1144">
         <figcaption><strong>Work-from-home shares eased from their 2021 or 2022 highs in many counties.</strong> Shares remained above their 2019 levels in 2023. Source: ACS 1-year table B08301.</figcaption>
       </figure>
 
@@ -128,11 +129,15 @@
       <h2>Job centers</h2>
       <p>We classify census tracts by the ratio of jobs located there to jobs held by residents: job centers have clearly more jobs than resident workers, bedroom communities clearly fewer.</p>
       <p>Baseline rule: a tract is a <strong>job center</strong> if its jobs-to-resident-workers ratio is at least 1.25, a <strong>bedroom community</strong> if it is at most 0.80, and a <strong>balanced area</strong> in between. Between 2017 and 2023, 134 of 1,765 tracts (7.6%) changed type: 33 stopped being job centers and 27 became job centers. See them on the <a href="#maps">interactive map</a>.</p>
+      <p class="note"><strong>Why 1.25?</strong> It is our own rule, not an official standard: a job center has at least 25% more jobs located in it than jobs held by its residents (1 / 1.25 = 0.80 for bedroom communities). Because the cutoff is a choice, we re-ran the classification with a lenient (1.10 / 0.90) and a strict (1.50 / 0.67) rule. The number of job centers depends on the rule, but the trend over time is the same small decline under all three. <a href="#threshold-check" data-opens="threshold-check">See the threshold check</a>.</p>
+      <details id="threshold-check" class="check">
+        <summary>Threshold check: share of job-center tracts under three rules</summary>
+        <figure>
+          <img src="figures/fig_ck1b_job_center_sensitivity.png" alt="Line chart of the share of Bay Area census tracts classified as job centers each year from 2017 to 2023 under three threshold rules: lenient, baseline and strict. All three lines are nearly flat." width="2000" height="1200" loading="lazy">
+          <figcaption><strong>The share of job-center tracts barely changes, whatever threshold we use.</strong> Under the baseline rule it moves from 19.4% (343 tracts) in 2017 to 19.1% (337) in 2023. The lenient rule (1.10 / 0.90) gives 21.5% to 20.9% and the strict rule (1.50 / 0.67) gives 16.3% to 16.1%. The direction is the same in all three, a small decline, but the level depends on the rule we choose. Source: LEHD LODES8 WAC/RAC.</figcaption>
+        </figure>
+      </details>
 
-      <figure>
-        <img src="figures/fig_ck1b_job_center_sensitivity.png" alt="Line chart of the share of Bay Area census tracts classified as job centers each year from 2017 to 2023 under three threshold rules: lenient, baseline and strict. All three lines are nearly flat." width="2000" height="1200" loading="lazy">
-        <figcaption><strong>The share of job-center tracts barely changes, whatever threshold we use.</strong> Under the baseline rule it moves from 19.4% (343 tracts) in 2017 to 19.1% (337) in 2023. The lenient rule (1.10 / 0.90) gives 21.5% to 20.9% and the strict rule (1.50 / 0.67) gives 16.3% to 16.1%. The direction is the same in all three, a small decline, but the level depends on the rule we choose. Source: LEHD LODES8 WAC/RAC.</figcaption>
-      </figure>
       <figure>
         <img src="figures/fig_inbound_outbound_by_county.png" alt="Nine small line charts, one per county, of workers commuting in from and out to other Bay Area counties, 2017 to 2023. San Francisco has by far the largest inbound line; Contra Costa, Solano and Alameda send out more workers than they take in." width="1920" height="1680" loading="lazy">
         <figcaption><strong>San Francisco still draws the most workers from other counties, but its inbound commuters were 4% lower in 2023 than in 2019.</strong> Its net inflow was about 191,000 workers in 2023. Contra Costa, Solano, Alameda and Sonoma send out more workers than they take in, and Santa Clara's inbound commuters rose 5% over the same period. Each panel has its own vertical scale. Source: LEHD LODES origin-destination files, main jobs, commutes with home and work both in the nine counties. LODES places remote workers at their employer's site.</figcaption>
@@ -294,16 +299,19 @@
       // Highlight the section being read in the side list.
       var links = {};
       document.querySelectorAll("nav.side a").forEach(function (a) { links[a.getAttribute("href").slice(1)] = a; });
-      if ("IntersectionObserver" in window) {
-        var seen = new IntersectionObserver(function (entries) {
-          entries.forEach(function (e) {
-            if (e.isIntersecting && links[e.target.id]) {
-              Object.keys(links).forEach(function (k) { links[k].classList.toggle("current", k === e.target.id); });
-            }
-          });
-        }, { rootMargin: "0px 0px -70% 0px" });
-        Object.keys(links).forEach(function (id) { var el = document.getElementById(id); if (el) seen.observe(el); });
+      var ids = Object.keys(links);
+      function markCurrent() {
+        var line = window.innerHeight * 0.25, current = ids[0];
+        ids.forEach(function (id) { var el = document.getElementById(id); if (el && el.getBoundingClientRect().top <= line) current = id; });
+        ids.forEach(function (id) { links[id].classList.toggle("current", id === current); });
       }
+      window.addEventListener("scroll", markCurrent, { passive: true });
+      markCurrent();
+      // A link to a collapsed check opens it before jumping there.
+      document.querySelectorAll("[data-opens]").forEach(function (a) {
+        a.addEventListener("click", function () { document.getElementById(a.dataset.opens).open = true; });
+      });
+      if (location.hash) { var d = document.querySelector("details" + location.hash); if (d) d.open = true; }
       document.getElementById("closestage").addEventListener("click", function () {
         stage.hidden = true;
         document.getElementById("glance").scrollIntoView({ behavior: "smooth" });

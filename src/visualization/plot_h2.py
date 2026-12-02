@@ -27,6 +27,16 @@ CATEGORY_COLORS = {
     "San Francisco (standalone)": "#c74936",
     "ACS above LODES": "#4b8b63",
 }
+# Plain-language panel labels for the three groups. The gap is the 2023 ACS-based daytime
+# estimate minus the LODES-based one (see the H2 report for both formulas).
+CATEGORY_LABELS = {
+    "ACS below LODES": "Survey puts fewer people here by day than job records\n(ACS estimate below LODES)",
+    "San Francisco (standalone)": "San Francisco\n(largest gap, survey below records)",
+    "ACS above LODES": "Survey puts more people here by day than job records\n(ACS estimate above LODES)",
+}
+GAP_NOTE = ("Groups use the 2023 gap between two daytime-population estimates: ACS (a survey asking residents where they work, "
+            "so people working from home count at home)\nminus LODES (employer job records, which count a job at the employer's address "
+            "even when the worker stays home).")
 COUNTY_CATEGORIES = {
     "Alameda": "ACS below LODES",
     "San Mateo": "ACS below LODES",
@@ -95,9 +105,10 @@ def plot_county_estimates_by_category(panel):
     rows_by_category = [axes[0], axes[1], axes[2:].flat]
     for ax in axes.flat:
         ax.set_visible(False)
-    fig.subplots_adjust(left=0.095, right=0.97, top=0.77, bottom=0.1, wspace=0.34, hspace=0.54)
-    heading(fig, "ACS and LODES daytime estimates by county",
-            "Nine Bay Area counties and San Joaquin, grouped by the direction of their 2023 gap.")
+    fig.subplots_adjust(left=0.095, right=0.97, top=0.77, bottom=0.135, wspace=0.34, hspace=0.54)
+    heading(fig, "San Francisco's survey estimate fell well below job records",
+            "Daytime population = residents + people who work in the county \u2212 residents who work elsewhere. "
+            "ACS uses survey answers; LODES uses employer job records.")
     for category, category_axes in zip(CATEGORY_ORDER, rows_by_category):
         counties = data.loc[data["category"].eq(category)].groupby("county_name")
         for ax, (county, county_rows) in zip(category_axes, counties):
@@ -109,7 +120,9 @@ def plot_county_estimates_by_category(panel):
                     color=AFTER, marker="o", linewidth=1.9, markersize=4)
             ax.plot(YEARS, rows["daytime_proxy_lodes"] / 1000, label="LODES-based estimate",
                     color=BEFORE, marker="s", linestyle="--", linewidth=1.9, markersize=4)
-            ax.set_title(f"{county}\n{category}", loc="left", color=CATEGORY_COLORS[category],
+            short = {"ACS below LODES": "survey below records", "ACS above LODES": "survey above records",
+                     "San Francisco (standalone)": "survey below records"}[category]
+            ax.set_title(f"{county}\n{short}", loc="left", color=CATEGORY_COLORS[category],
                          weight="bold", fontsize=9.5)
             ax.set_xticks(YEARS)
             ax.tick_params(labelbottom=True)
@@ -119,8 +132,8 @@ def plot_county_estimates_by_category(panel):
     fig.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.04, 0.85),
                frameon=False, ncol=2, labelcolor=INK)
     fig.supylabel("Estimated daytime population (thousands)", x=0.025, color=INK, fontsize=11)
-    footer(fig, "Sources  ACS 1-year and LEHD LODES v8. Independent panel scales. "
-                "Both estimates are unavailable in 2020.")
+    footer(fig, GAP_NOTE + "\nSources  ACS 1-year and LEHD LODES v8. Nine Bay Area counties and neighboring San Joaquin. "
+                "Independent panel scales. Both estimates are unavailable in 2020.")
     return save_figure(fig, "fig_h2_daytime_estimates_by_county_categories.png")
 
 
@@ -134,9 +147,10 @@ def plot_remote_work_by_category(paired):
         1, 3, figsize=(16, 5.7), sharey=True,
         gridspec_kw={"width_ratios": [len(counties_by_category[group]) for group in CATEGORY_ORDER]},
     )
-    fig.subplots_adjust(left=0.08, right=0.98, top=0.77, bottom=0.22, wspace=0.24)
-    heading(fig, "Working from home before and after COVID-19 onset",
-            "County groups reflect the direction of the 2023 daytime-estimate gap.")
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.68, bottom=0.22, wspace=0.24)
+    heading(fig, "Working from home rose in every county between 2019 and 2023",
+            "2019 is the last year before COVID-19 and 2023 the latest year. Bars show the share of resident workers "
+            "who mainly worked from home.")
     for ax, category in zip(axes, CATEGORY_ORDER):
         counties = counties_by_category[category]
         positions = range(len(counties))
@@ -148,8 +162,7 @@ def plot_remote_work_by_category(paired):
                             color=AFTER, label=f"{POST_YEAR}")
         ax.bar_label(before_bars, fmt="%.1f%%", padding=2, fontsize=7, color=INK)
         ax.bar_label(after_bars, fmt="%.1f%%", padding=2, fontsize=7, color=INK)
-        title = category.replace(" (standalone)", "\n(standalone)")
-        ax.set_title(title, color=CATEGORY_COLORS[category], weight="bold", fontsize=11)
+        ax.set_title(CATEGORY_LABELS[category], color=CATEGORY_COLORS[category], weight="bold", fontsize=9.5)
         ax.set_xticks(list(positions), [county.replace(" ", "\n") for county in counties], fontsize=8)
         ax.set_xlim(-0.5, len(counties) - 0.5)
         ax.set_ylim(0, 32)
@@ -160,16 +173,16 @@ def plot_remote_work_by_category(paired):
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.04, 0.85),
                frameon=False, ncol=2, labelcolor=INK)
-    footer(fig, "Source  ACS 1-year B08301. Category membership is fixed by county; it does not change between 2019 and 2023.")
+    footer(fig, GAP_NOTE + "\nSource  ACS 1-year B08301. Each county stays in the same group in both years.")
     return save_figure(fig, "fig_h2_remote_work_before_after_categories.png")
 
 
 def plot_wfh_share_by_category(panel):
     data = categorize_counties(panel)
     fig, axes = plt.subplots(1, 3, figsize=(14, 6), sharex=True, sharey=True)
-    fig.subplots_adjust(left=0.08, right=0.98, top=0.73, bottom=0.27, wspace=0.17)
-    heading(fig, "Work-from-home share by county category",
-            "The same 2023 daytime-estimate groups on a shared percentage scale.")
+    fig.subplots_adjust(left=0.08, right=0.98, top=0.70, bottom=0.30, wspace=0.17)
+    heading(fig, "Working from home jumped after 2019 and stayed higher in every county",
+            "Share of resident workers who mainly worked from home, on one shared scale; counties grouped as in the charts above.")
     styles = [
         ("#0072b2", "o"), ("#007d64", "s"), ("#a64200", "^"),
         ("#99468a", "D"), ("#6753a3", "P"), ("#6b6130", "v"),
@@ -184,15 +197,15 @@ def plot_wfh_share_by_category(panel):
                 color = CATEGORY_COLORS[category]
             ax.plot(YEARS, share, marker=marker, markersize=4, linewidth=1.9,
                     color=color, label=county)
-        ax.set_title(category, loc="left", color=CATEGORY_COLORS[category],
-                     weight="bold", fontsize=11)
+        ax.set_title(CATEGORY_LABELS[category], loc="left", color=CATEGORY_COLORS[category],
+                     weight="bold", fontsize=9.5)
         ax.legend(loc="upper left", bbox_to_anchor=(0, -0.14), ncol=2,
                   frameon=False, fontsize=9, labelcolor=INK)
     axes[0].set(ylabel="Worked from home (% of resident workers)",
                 xticks=YEARS, ylim=(0, None))
     axes[0].yaxis.set_major_locator(MultipleLocator(5))
     axes[0].yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
-    footer(fig, "Source  ACS 1-year B08301. No standard 2020 estimates. Napa is also missing in 2021 and 2022.")
+    footer(fig, GAP_NOTE + "\nSource  ACS 1-year B08301. No standard 2020 estimates. Napa is also missing in 2021 and 2022.")
     return save_figure(fig, "fig_acs_wfh_share_by_county_categories.png")
 
 
