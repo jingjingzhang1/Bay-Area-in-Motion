@@ -122,6 +122,32 @@
         <p><strong>What this can show.</strong> The comparisons cover nine Bay Area counties and neighboring San Joaquin. The relationship is descriptive. The gap can reflect differences in how the sources count jobs and workers as well as changes in commuting.</p>
       </div>
       <!-- JZ5b/JZ6: add the final interpretation (meaning, caveat, follow-up) from HY2d. -->
+      <p><strong>Why San Joaquin?</strong> San Joaquin County is not one of the nine Bay Area counties, but many of its residents hold Bay Area jobs, which makes it a useful outside comparison. MTC's <a href="https://vitalsigns.mtc.ca.gov/indicators/migration">Vital Signs migration indicator</a> notes that people leaving the region often move to the nearest county outside it, and that new arrivals to San Joaquin come disproportionately from Alameda and Contra Costa. In LODES, San Joaquin residents with primary jobs in the nine counties rose from 81,384 in 2019 to 92,154 in 2023, mostly in Alameda (38,416 in 2023) and Santa Clara (21,976), and the share earning over $3,333 a month rose from 64% to 76%. LODES records these jobs at the employer's address, so a San Joaquin resident who works from home for a Bay Area employer still appears as a commuter. Source: LEHD LODES8 OD, primary jobs; table: outputs/tables/san_joaquin_bay_area_commuters.csv.</p>
+      <h3>How sure are these numbers? ACS margins of error</h3>
+      <p>ACS figures come from a survey of a sample of households, so each one is an estimate with a published 90% margin of error (MOE): the true value is very likely within the estimate &plusmn; the MOE. LODES comes from employer records and has no sampling error, so the uncertainty in the gap comes from the ACS side. Every county's rise in working from home between 2019 and 2023 is larger than its MOE (the black lines on the bar chart). For the daytime gap the picture is more mixed:</p>
+      <ul>
+        <li><strong>Clear:</strong> San Francisco's 2023 gap (&minus;104,028) is about seven times its MOE (&plusmn;14,415), and its change since 2019 is also well beyond the MOE. Santa Clara's change is beyond the MOE too.</li>
+        <li><strong>Also clear, in the other direction:</strong> the gaps in Contra Costa, Marin and Solano grew by more than their MOE.</li>
+        <li><strong>Not distinguishable from zero:</strong> the 2023 gaps in San Mateo, Contra Costa, Marin and Sonoma, and the 2019&ndash;2023 changes in Alameda, San Mateo, Sonoma, Napa and San Joaquin, are within their MOE. We should not read a direction into these.</li>
+      </ul>
+      <figure class="tablewrap">
+      <table class="numtable">
+        <caption><strong>ACS minus LODES daytime estimate, with the ACS 90% margin of error.</strong> &ldquo;Beyond MOE&rdquo; means the absolute value is larger than its MOE. MOEs combine the published MOEs for workers by workplace and by residence (square root of the sum of squares); county population totals have no published MOE. The change MOE combines 2019 and 2023 and ignores the correlation between years, so it is approximate. Counties sorted by the 2023 gap. Sources: ACS 1-year B08301, B08604, B01003; LEHD LODES8. Table: outputs/tables/h2_acs_moe_2019_2023.csv.</caption>
+        <thead><tr><th>County</th><th>Gap 2023</th><th>MOE</th><th>Beyond MOE?</th><th>Change 2019&ndash;23</th><th>MOE</th><th>Beyond MOE?</th></tr></thead>
+        <tbody>
+          <tr><td>San Francisco</td><td>&minus;104,028</td><td>&plusmn;14,415</td><td>Yes</td><td>&minus;104,833</td><td>&plusmn;19,590</td><td>Yes</td></tr>
+          <tr><td>Alameda</td><td>&minus;35,789</td><td>&plusmn;16,463</td><td>Yes</td><td>&minus;4,278</td><td>&plusmn;23,851</td><td>No</td></tr>
+          <tr><td>Santa Clara</td><td>&minus;27,187</td><td>&plusmn;18,825</td><td>Yes</td><td>&minus;37,526</td><td>&plusmn;26,177</td><td>Yes</td></tr>
+          <tr><td>San Mateo</td><td>&minus;8,317</td><td>&plusmn;11,108</td><td>No</td><td>+5,131</td><td>&plusmn;16,165</td><td>No</td></tr>
+          <tr><td>Contra Costa</td><td>+1,729</td><td>&plusmn;12,016</td><td>No</td><td>+22,494</td><td>&plusmn;17,124</td><td>Yes</td></tr>
+          <tr><td>Marin</td><td>+4,655</td><td>&plusmn;6,507</td><td>No</td><td>+11,124</td><td>&plusmn;10,104</td><td>Yes</td></tr>
+          <tr><td>Sonoma</td><td>+4,798</td><td>&plusmn;8,153</td><td>No</td><td>+5,578</td><td>&plusmn;10,912</td><td>No</td></tr>
+          <tr><td>Napa</td><td>+5,505</td><td>&plusmn;4,714</td><td>Yes</td><td>+58</td><td>&plusmn;7,143</td><td>No</td></tr>
+          <tr><td>San Joaquin</td><td>+15,668</td><td>&plusmn;10,046</td><td>Yes</td><td>+4,371</td><td>&plusmn;15,142</td><td>No</td></tr>
+          <tr><td>Solano</td><td>+16,199</td><td>&plusmn;8,939</td><td>Yes</td><td>+15,732</td><td>&plusmn;11,528</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+      </figure>
     </section>
 
     <section id="job-centers">
@@ -246,7 +272,7 @@
       <ul>
         <li><strong>Job centers stayed put (Hypothesis 1).</strong> Job-center tracts went from 343 to 337, and the share is nearly flat under every threshold we tested. Jobs did not spread out: the top 10% of tracts held 59.5% of jobs in 2019 and 59.8% in 2023, and three case-study centers were back within 0.5% of their 2019 jobs by 2023. Only 7.6% of tracts changed type; Contra Costa was the one county to add several job centers.</li>
         <li><strong>Commuting still runs from bedroom communities to job centers.</strong> About 71% of commutes within the region ended in a job-center tract in every year, and three quarters of those started in bedroom communities. The share crossing a county line rose slightly, from 42.4% in 2019 to 43.9% in 2023. San Francisco still drew the most workers from other counties, though 4% fewer in 2023 than in 2019.</li>
-        <li><strong>Remote work is where the two daytime estimates part ways (Hypothesis 2).</strong> Working from home rose in every county; in San Francisco it went from 7.4% to 24.4%. In 2023 the ACS-based daytime estimate for San Francisco was about 104,000 people below the LODES-based one, far more than the ACS margin of error (about &plusmn;14,000). Residential counties such as Contra Costa, Marin and Sonoma moved the other way. Across all counties the relationship is weak and mixed, so San Francisco is the clearest case, not a region-wide rule.</li>
+        <li><strong>Remote work is where the two daytime estimates part ways (Hypothesis 2).</strong> Working from home rose in every county; in San Francisco it went from 7.4% to 24.4%. In 2023 the ACS-based daytime estimate for San Francisco was about 104,000 people below the LODES-based one, about seven times the ACS margin of error (&plusmn;14,415). Residential counties such as Contra Costa, Marin and Sonoma moved the other way. Across all counties the relationship is weak and mixed, so San Francisco is the clearest case, not a region-wide rule.</li>
         <li><strong>The surplus that grew was high-earnings jobs (Hypothesis 3).</strong> The region's high-earnings job surplus rose by about 98,000 jobs, half of it in San Francisco, while the lower bands shrank. Contra Costa and Solano fell further behind in high-earnings jobs. Part of this is the fixed nominal earnings cutoffs, not new jobs.</li>
         <li><strong>Scale matters.</strong> The typical change is 170 jobs per tract, 780 per city and 17,478 per county. County totals hide offsetting tract changes, and tract results cannot be read as statements about individual workers.</li>
       </ul>

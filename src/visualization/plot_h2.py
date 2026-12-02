@@ -8,6 +8,7 @@ import pandas as pd
 
 from src.data.clean_san_joaquin_acs import SAN_JOAQUIN_FIPS, SAN_JOAQUIN_NAME
 from src.utils.config import BAY_AREA_COUNTIES, PRE_COVID_YEAR, TABLES_DIR, YEARS
+from src.analysis.acs_moe import moe_table
 from src.utils.helpers import save_figure
 
 POST_YEAR = YEARS[-1]
@@ -137,7 +138,7 @@ def plot_county_estimates_by_category(panel):
     return save_figure(fig, "fig_h2_daytime_estimates_by_county_categories.png")
 
 
-def plot_remote_work_by_category(paired):
+def plot_remote_work_by_category(paired, moe=None):
     data = categorize_counties(paired.rename_axis("county_name").reset_index())
     counties_by_category = {
         category: sorted(data.loc[data["category"].eq(category), "county_name"])
@@ -156,12 +157,17 @@ def plot_remote_work_by_category(paired):
         positions = range(len(counties))
         before_values = [data.loc[data.county_name.eq(county), PRE_COVID_YEAR].iloc[0] for county in counties]
         after_values = [data.loc[data.county_name.eq(county), POST_YEAR].iloc[0] for county in counties]
+        err = {} if moe is None else {
+            y: [moe.loc[county, f"wfh_pct_moe_{y}"] for county in counties] for y in (PRE_COVID_YEAR, POST_YEAR)}
+        bar_err = dict(ecolor=INK, capsize=2.5, error_kw={"elinewidth": .9})
         before_bars = ax.bar([x - 0.18 for x in positions], before_values, width=0.34,
-                             color=BEFORE, label=f"{PRE_COVID_YEAR}")
+                             color=BEFORE, label=f"{PRE_COVID_YEAR}",
+                             **({"yerr": err[PRE_COVID_YEAR], **bar_err} if err else {}))
         after_bars = ax.bar([x + 0.18 for x in positions], after_values, width=0.34,
-                            color=AFTER, label=f"{POST_YEAR}")
-        ax.bar_label(before_bars, fmt="%.1f%%", padding=2, fontsize=7, color=INK)
-        ax.bar_label(after_bars, fmt="%.1f%%", padding=2, fontsize=7, color=INK)
+                            color=AFTER, label=f"{POST_YEAR}",
+                            **({"yerr": err[POST_YEAR], **bar_err} if err else {}))
+        ax.bar_label(before_bars, fmt="%.1f%%", padding=6, fontsize=7, color=INK)
+        ax.bar_label(after_bars, fmt="%.1f%%", padding=6, fontsize=7, color=INK)
         ax.set_title(CATEGORY_LABELS[category], color=CATEGORY_COLORS[category], weight="bold", fontsize=9.5)
         ax.set_xticks(list(positions), [county.replace(" ", "\n") for county in counties], fontsize=8)
         ax.set_xlim(-0.5, len(counties) - 0.5)
@@ -173,7 +179,8 @@ def plot_remote_work_by_category(paired):
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.04, 0.85),
                frameon=False, ncol=2, labelcolor=INK)
-    footer(fig, GAP_NOTE + "\nSource  ACS 1-year B08301. Each county stays in the same group in both years.")
+    footer(fig, GAP_NOTE + "\nSource  ACS 1-year B08301. Each county stays in the same group in both years. "
+                "Black lines show the ACS 90% margin of error; every 2019-2023 rise is larger than it.")
     return save_figure(fig, "fig_h2_remote_work_before_after_categories.png")
 
 
@@ -212,7 +219,7 @@ def plot_wfh_share_by_category(panel):
 def main():
     panel, paired = load_comparison()
     print(plot_county_estimates_by_category(panel))
-    print(plot_remote_work_by_category(paired))
+    print(plot_remote_work_by_category(paired, moe_table(panel).set_index("county_name")))
     print(plot_wfh_share_by_category(panel))
 
 
