@@ -110,3 +110,8 @@ footer .wrap { max-width: 62rem; margin: 0 auto; }
 .mapwrap:hover .mapguard span, .mapguard:focus-visible span { opacity: 1; }
 .mapwrap.active .mapguard { display: none; }
 .heroframe { display: block; width: 100%; height: min(80vh, 760px); min-height: 480px; border: 0; border-radius: 6px; background: #07101c; }
+
+.note { font-size: .95rem; color: var(--muted); }
+details.check { margin: .25rem 0 1.5rem; max-width: 46rem; border: 1px solid var(--line); border-radius: 6px; padding: .5rem .9rem; background: var(--wash); }
+details.check summary { cursor: pointer; font-weight: 600; color: var(--teal-dark); }
+details.check figure { margin: .9rem 0 .4rem; }
