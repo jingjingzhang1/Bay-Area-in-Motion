@@ -1,8 +1,10 @@
 """Build HF7 with reportlab and Poppler (pdftoppm) from the repository root."""
 import csv
+import json
 import subprocess
 from pathlib import Path
 
+from reportlab import rl_config
 from reportlab.graphics.barcode.qr import QrCodeWidget
 from reportlab.graphics.shapes import Drawing
 from reportlab.graphics import renderPDF
@@ -40,9 +42,10 @@ def build():
     folder = ROOT / "outputs/handout"
     folder.mkdir(exist_ok=True, parents=True)
     stem = folder / "hf7_exhibition_handout"
+    rl_config.useA85 = False
     c = canvas.Canvas(str(stem.with_suffix(".pdf")), pagesize=letter, invariant=True)
     c.setTitle("Bay Area in Motion")
-    width, height = letter
+    _, height = letter
 
     def text(x, top, value, size=10, font="Helvetica", color=NAVY, right=False):
         c.setFillColor(HexColor(color))
@@ -70,86 +73,112 @@ def build():
             words.append(word)
         text(x, top, " ".join(words), size)
 
-    text(34, 35, "UC Berkeley  |  CYPLAN 101  |  Fall 2026", 10, "Helvetica-Bold", BLUE)
-    text(578, 35, "Group 404: Static Not Found  /  MTC Project #4", 9.5, right=True)
-    text(32, 81, "Bay Area in Motion", 43, "Times-Bold")
-    text(34, 105, "Mapping Daytime Population Changes in the Bay Area, 2017–2023", 15)
-    text(34, 125, "Team: Hanzhen Yu, Jingjing Zhang, Chiahao Ku, Happy Feng", 9.6, color=GRAY)
-    line(34, 139, 578, 139, BLUE, 1.5)
-    text(34, 157, "RESEARCH QUESTION", 9, "Helvetica-Bold", ORANGE)
-    paragraph(34, 176, "How did commuting patterns, job centers and daytime population change across the nine San Francisco Bay Area counties between 2017 and 2023, and how do the findings change with geographic scale (county, city and census tract)?", 543, 12, 15)
+    text(30, 32, "UC Berkeley  /  CYPLAN 101  /  Fall 2026", 9.5, "Helvetica-Bold")
+    text(582, 32, "Group 404: Static Not Found   /   MTC Project #4", 9, right=True)
+    text(27, 91, "Bay Area in Motion", 53, "Helvetica-Bold")
+    text(31, 115, "Mapping Daytime Population Changes in the Bay Area, 2017–2023", 15)
+    text(31, 133, "Team: Hanzhen Yu, Jingjing Zhang, Chiahao Ku, Happy Feng", 9.3, color=GRAY)
+    line(31, 148, 581, 148, NAVY, 1.1)
+    text(31, 168, "Research question", 10, "Helvetica-Bold", ORANGE)
+    paragraph(153, 168, "How did commuting patterns, job centers and daytime population change across the nine San Francisco Bay Area counties between 2017 and 2023, and how do the findings change with geographic scale (county, city and census tract)?", 427, 10.4, 13)
 
-    def section(top, topic, title, body, caption):
-        line(34, top, 578, top)
-        text(34, top+17, topic, 9, "Helvetica-Bold", BLUE)
-        text(34, top+39, title, 16, "Times-Bold")
-        paragraph(34, top+57, body, 232)
-        text(284, top+17, caption, 9.4, "Helvetica-Bold")
+    # Print the actual CK4b map layer using its embedded GEOIDs and 2023 classes.
+    html = (ROOT / "docs/maps/job_center_classification.html").read_text()
+    start = html.index("const data = ") + len("const data = ")
+    geometry, _ = json.JSONDecoder().raw_decode(html, start)
+    palette = {"Job Center": "#aa491d", "Balanced Area": "#b3c0c4",
+               "Bedroom Community": "#e0e7e8"}
+    def project(lon, lat):
+        return 62 + (lon + 123.54)*89, 467 - (lat-36.89)*114
+    for feature in geometry["features"]:
+        c.setFillColor(HexColor(palette[feature["properties"]["categories"]["2023"]]))
+        c.setStrokeColor(HexColor("#82969c"))
+        c.setLineWidth(.12)
+        path = c.beginPath()
+        for polygon in feature["geometry"]["coordinates"]:
+            for ring in polygon:
+                for idx, (lon, lat) in enumerate(ring):
+                    x, y = project(lon, lat)
+                    if idx == 0:
+                        path.moveTo(x,height-y)
+                    else:
+                        path.lineTo(x,height-y)
+                path.close()
+        c.drawPath(path, fill=1, stroke=1, fillMode=0)
 
-    section(218, "H1   /   JOB CENTERS", "Jobs stayed concentrated",
-            f"The top tenth of tracts held {shares[2019]:.1f}% of workplace jobs in 2019 and {shares[2023]:.1f}% in 2023. The regional share briefly peaked in 2020.",
-            "Share of jobs in the top 10% of tracts")
-    def share_y(value):
-        return 304 - (value-59)*31
-    for value in [59, 60]:
-        y = share_y(value)
-        text(312, y+3, f"{value}%", 8.6, right=True)
-        line(317,y,567,y)
-    last = None
-    for year in range(2017,2024):
-        x,y = 324+(year-2017)*39,share_y(shares[year])
-        if last:
-            line(*last,x,y,BLUE,1.7)
+    # City reference points use geographic coordinates, with labels outside dense tracts.
+    for name, lon, lat, lx, ly in [
+        ("San Francisco", -122.4194, 37.7749, 42, 353),
+        ("Oakland", -122.2711, 37.8044, 257, 341),
+        ("San Jose", -121.8863, 37.3382, 130, 446),
+    ]:
+        x,y = project(lon,lat)
+        end = lx-3 if lx>x else lx+c.stringWidth(name,"Helvetica-Bold",8)+3
+        line(x,y,end,ly-2,NAVY,.65)
+        c.setFillColor(HexColor(NAVY))
+        c.circle(x,height-y,1.6,stroke=0,fill=1)
+        text(lx,ly,name,8,"Helvetica-Bold")
+
+    text(31,217,"Employment geography",13,"Helvetica-Bold")
+    text(31,231,"2023   /   Nine counties",9,color=GRAY)
+    for x,(key,label) in zip([31,114,193],[
+            ("Job Center","Job center"),("Balanced Area","Balanced"),("Bedroom Community","Residential")]):
+        c.setFillColor(HexColor(palette[key]))
+        c.rect(x,height-484,9,8,fill=1,stroke=0)
+        text(x+13,484,label,8.5)
+    paragraph(31,500,"Map: workplace / residence jobs per tract. Job centers have ratios ≥1.25; residential tracts ≤0.80. Source: Census LODES and MTC Vital Signs.",275,8.2,10)
+    text(322,222,"Jobs stayed concentrated",17,"Helvetica-Bold")
+    paragraph(322,243,f"The busiest tenth of tracts held {shares[2023]:.1f}% of workplace jobs in 2023, close to {shares[2019]:.1f}% in 2019. The map shows where workplaces outnumbered resident-held jobs.",253,10.3,13.5)
+    text(322,291,"Top 10% share of workplace jobs",8.8,"Helvetica-Bold")
+    for i in range(7):
+        x=328+i*39
+        y=321-(shares[2017+i]-59)*15
+        if i: line(px,py,x,y,BLUE,1.4)
         dot(x,y,BLUE)
-        if year in (2017,2019,2021,2023):
-            text(x-10,322,str(year),8.5)
-        last=x,y
-    text(284,338,"Annual tract rankings across nine counties. Source: Census LODES.",8,color=GRAY)
-
-    gap = float(sf[2023]["daytime_proxy_lodes"]) - float(sf[2023]["daytime_proxy_acs"])
-    section(350, "H2   /   DAYTIME POPULATION", "Two estimates diverged",
-            f"San Francisco’s estimates nearly matched in 2019. By 2023, ACS placed {gap:,.0f} fewer people there during the day than the employer-based estimate.",
-            "San Francisco daytime population (millions)")
-    for x,year in [(323,2019),(446,2023)]:
-        text(x-10,449,str(year),8.5)
-    for key,label,color,dash in [('daytime_proxy_lodes','LODES',BLUE,False),('daytime_proxy_acs','ACS',ORANGE,True)]:
-        a,b = [float(sf[y][key])/1e6 for y in (2019,2023)]
-        y1,y2 = [384+(1.15-v)*293 for v in (a,b)]
-        if dash:
-            c.setDash(4,3)
-        line(323,y1,446,y2,color,1.8)
+        px,py=x,y
+    text(322,338,f"2017   {shares[2017]:.1f}%",8.3)
+    text(572,338,f"{shares[2023]:.1f}%   2023  /  Census LODES",8.3,right=True)
+    text(322,375,"San Francisco’s daytime gap",16,"Helvetica-Bold")
+    gap=float(sf[2023]["daytime_proxy_lodes"])-float(sf[2023]["daytime_proxy_acs"])
+    paragraph(322,395,f"The estimates nearly matched in 2019. By 2023, the survey placed {gap:,.0f} fewer people in the city during the day than employer records implied.",250,10.3,13)
+    for key,label,color,dashed in [("daytime_proxy_lodes","LODES",BLUE,False),("daytime_proxy_acs","ACS",ORANGE,True)]:
+        a,b=[float(sf[year][key])/1e6 for year in (2019,2023)]
+        y1,y2=447+(1.15-a)*200,447+(1.15-b)*200
+        if dashed: c.setDash(3,2)
+        line(328,y1,449,y2,color,1.6)
         c.setDash()
-        dot(446,y2,color)
-        text(454,y2+3,f"{label}   {b:.3f}m",9.5,"Helvetica-Bold",color)
-    text(326,380,"Both ~1.15m",8.3)
-    text(284,466,"Endpoint estimates. Sources: Census ACS 1-year and LODES.",8,color=GRAY)
+        dot(449,y2,color)
+        text(458,y2+3,f"{label}  {b:.3f}m",9,"Helvetica-Bold",color)
+    text(325,441,"~1.15m",8.4)
+    text(324,495,"2019",8.4)
+    text(440,495,"2023",8.4)
+    text(322,511,"Daytime estimates. Sources: ACS 1-year and LODES.",8.2,color=GRAY)
 
-    section(479, "H3   /   EARNINGS", "The surplus shifted up",
-            f"The workplace surplus grew by {changes[2]:,.0f} jobs in the highest earnings band. In both lower bands the surplus narrowed.",
-            "Change in mean annual net jobs, pre to post")
-    zero=427
-    line(zero,506,zero,564,GRAY,.7)
+    line(31,533,581,533,NAVY,.8)
+    text(29,581,f"{changes[2]:+,.0f}",47,"Helvetica-Bold",ORANGE)
+    text(31,603,"Growth in high-earnings net jobs",13,"Helvetica-Bold")
+    paragraph(31,622,"Growth in the workplace surplus from the pre- to post-pandemic period was concentrated in jobs paying over $3,333 per month.",267,10.2,13)
+    text(322,555,"Change in mean annual net jobs",11,"Helvetica-Bold")
+    zero=459
+    line(zero,567,zero,626,GRAY,.7)
     for i,(label,v) in enumerate(zip(["$1,250 or less","$1,251–$3,333","Over $3,333"],changes)):
-        y=516+i*19
-        text(284,y+3,label,9.3)
-        end=zero+v/1100
-        line(zero,y,end,y,BLUE if v<0 else ORANGE,7)
-        text(end+5 if v>0 else end-5,y+3,f"{v:+,.0f}",9.3,"Helvetica-Bold",right=v<0)
-    text(284,584,"Monthly earnings; nine-county totals. Source: Census LODES.",8,color=GRAY)
-
-    line(34,599,578,599)
-    text(34,618,"DATA & METHODS",9,"Helvetica-Bold",BLUE)
-    paragraph(34,635,"Census LODES counts primary jobs in 1,765 census tracts. Net jobs equal workplace jobs (WAC) minus jobs held by residents (RAC). The American Community Survey (ACS) reports workers’ locations. Daytime estimates add the workplace–residence balance to resident population.",544,10,13)
-    paragraph(34,679,"Periods: pre (2017–19), during (2020–21) and post (2022–23).",540,10)
-    text(34,704,"LIMITATIONS",9,"Helvetica-Bold",BLUE)
-    paragraph(34,721,"Employer addresses and surveyed work locations can differ with remote work. Neither directly measures attendance. Fixed earnings bands ignore inflation; county totals can hide tract differences.",306,9.6,12.4)
-    text(353,702,"Explore the project",15,"Times-Bold")
-    text(353,720,"Scan for maps and figures",9.3)
-    text(353,740,"jingjingzhang1.github.io/",9.2,color=BLUE)
-    text(353,754,"Bay-Area-in-Motion/",9.2,color=BLUE)
-    qr=QrCodeWidget(SITE,barWidth=68,barHeight=68)
-    renderPDF.draw(Drawing(68,68,qr),c,511,height-759)
-    c.linkURL(SITE,(350,height-762,580,height-684),relative=0)
+        y=579+i*20
+        text(322,y+3,label,9.1)
+        end=zero+v/1450
+        line(zero,y,end,y,BLUE if v<0 else ORANGE,6)
+        text(end+5 if v>0 else end-5,y+3,f"{v:+,.0f}",8.8,"Helvetica-Bold",right=v<0)
+    text(322,643,"Monthly earnings, nine counties. Source: LODES.",8.2,color=GRAY)
+    text(31,676,"Methods & limitations",10.5,"Helvetica-Bold")
+    paragraph(31,692,"LODES counts primary jobs across 1,765 tracts. Net jobs equal workplace jobs (WAC) minus resident-held jobs (RAC). Daytime estimates add that balance, or the American Community Survey’s worker balance, to resident population.",331,9.1,11.3)
+    paragraph(31,742,"Periods: 2017–19, 2020–21 and 2022–23. Employer and survey locations differ with remote work; neither measures attendance. Fixed earnings cutoffs ignore inflation. County totals mask local differences.",331,9.1,11.3)
+    text(380,688,"Explore the project",11,"Helvetica-Bold")
+    text(380,708,"Maps, figures and",9.2)
+    text(380,721,"research notes",9.2)
+    text(380,746,"jingjingzhang1.github.io/",8.6,color=BLUE)
+    text(380,759,"Bay-Area-in-Motion/",8.6,color=BLUE)
+    qr=QrCodeWidget(SITE,barWidth=75,barHeight=75)
+    renderPDF.draw(Drawing(75,75,qr),c,507,height-757)
+    c.linkURL(SITE,(378,height-763,583,height-672),relative=0)
     c.showPage()
     c.save()
     subprocess.run(["pdftoppm","-png","-singlefile","-r","300",str(stem.with_suffix(".pdf")),str(stem)],check=True)
