@@ -9,9 +9,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 PERIODS = ["pre", "during", "post"]
 BANDS = {
-    "CE01": ("$1,250 or less", "#a54d13"),
-    "CE02": (r"\$1,251–\$3,333", "#227560"),
-    "CE03": ("More than $3,333", "#34558a"),
+    "CE01": ("Low · $1,250 or less", "#a54d13"),
+    "CE02": (r"Middle · \$1,251–\$3,333", "#227560"),
+    "CE03": ("High · More than $3,333", "#34558a"),
 }
 # Matplotlib scatter sizes are areas in points squared.
 JOBS_PER_POINT_SQUARED = 6500
@@ -21,8 +21,8 @@ def trends(means):
     regional = means.groupby(["earnings_band", "period"])[
         ["mean_annual_net_jobs", "mean_annual_rac_jobs"]
     ].sum()
-    fig, ax = plt.subplots(figsize=(10, 5))
-    fig.subplots_adjust(right=.68, left=.12, bottom=.17, top=.85)
+    fig, ax = plt.subplots(figsize=(11, 5))
+    fig.subplots_adjust(right=.63, left=.11, bottom=.17, top=.85)
     for band, (label, color) in BANDS.items():
         rows = regional.loc[band].loc[PERIODS]
         ax.plot(range(3), rows.mean_annual_net_jobs, color=color,
@@ -30,9 +30,8 @@ def trends(means):
         ax.scatter(range(3), rows.mean_annual_net_jobs,
                    s=rows.mean_annual_rac_jobs / JOBS_PER_POINT_SQUARED,
                    color=color, linewidths=0, zorder=3)
-    bands = ax.legend(title="LODES monthly earnings", loc="upper left",
-                      bbox_to_anchor=(1.03, 1), frameon=False)
-    ax.add_artist(bands)
+    fig.legend(handles=ax.lines, title="LODES monthly earnings", loc="upper left",
+               bbox_to_anchor=(1.03, 1), bbox_transform=ax.transAxes, frameon=False)
     counts = [500_000, 1_500_000, 2_500_000]
     handles = [ax.scatter([], [], s=n / JOBS_PER_POINT_SQUARED,
                           color="#687787", linewidths=0) for n in counts]
