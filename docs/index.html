@@ -25,7 +25,7 @@
     </div>
     <div id="pane-jobs" role="tabpanel">
       <iframe class="heroframe" src="maps/job_center_flows_map.html" title="Map of Bay Area job centers and commute flows with a year selector, 2017 to 2023" loading="eager"></iframe>
-      <p class="maplink wrap"><a href="maps/job_center_flows_map.html">Open full screen</a>. Pick a year: gold columns are job centers and rise with the jobs there. Crowded areas merge into one thick column; zoom in to split them and see smaller job centers. Moving light on the arcs shows where people who live in one area commute to work in another. Arcs are the 320 largest flows between roughly 6 km grid cells each year, not every commute.</p>
+      <p class="maplink wrap"><a href="maps/job_center_flows_map.html">Open full screen</a>. Pick a year: gold columns are job centers, and taller columns have more jobs. Crowded areas merge into one thick column; zoom in to split them. Arcs rise from where workers live and land on the job center they commute to: blue from bedroom communities, white from balanced areas, red from other job centers. Each year shows 360 arcs from roughly 6 km home areas to job-center tracts, split between the three colours in the same proportion as all commuters into job centers (the largest flows of each kind), not every commute.</p>
     </div>
     <div id="pane-pop" role="tabpanel" hidden>
       <iframe class="heroframe" data-src="maps/remote_work_map.html" title="Map of the nine Bay Area counties raised by the share of workers who work from home, 2017 to 2023" loading="lazy"></iframe>
@@ -146,11 +146,23 @@
       <span class="tag">Hypothesis 3</span>
       <h2>Earnings bands</h2>
       <p>LODES splits jobs into three nominal monthly earnings bands: up to $1,250, $1,251 to $3,333, and over $3,333. We compare how the balance of jobs and resident workers changed in each band before, during and after COVID.</p>
-      <div class="placeholder">
-        <p><strong>Coming:</strong> net jobs by earnings band for the region and each county, with dot size showing worker population.</p>
-        <p class="who">Owner: Happy &middot; due Dec 1</p>
+      <p>For each county and band we subtract the jobs held by residents (RAC) from the jobs located there (WAC) and average each period: before COVID (2017&ndash;19), during (2020&ndash;21) and after (2022&ndash;23). A positive balance means the county hosts more jobs in that band than its residents hold.</p>
+
+      <figure>
+        <img src="figures/hf2b_earnings_trends.png" alt="Line chart of the nine-county net job balance by earnings band in three periods. The high-earnings line rises from about 168,000 to 265,000; the middle and low lines fall slightly. Circle size shows jobs held by residents." width="2881" height="1435" loading="lazy">
+        <figcaption><strong>High-earnings jobs drove the Bay Area's growing job surplus, while the lower bands shrank.</strong> The high-earnings (CE03) surplus rose from about 167,600 to 265,300 jobs between 2017&ndash;19 and 2022&ndash;23. The middle band fell from 51,200 to 41,000 and the low band from 16,400 to 10,400. Circle area shows the jobs held by residents in each band. Source: LEHD LODES8 WAC and RAC.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/hf2b_high_earnings_counties.png" alt="Dot plot of each county's high-earnings net job balance before and after COVID. San Francisco, Santa Clara and San Mateo move right; Solano and Contra Costa move further left." width="2688" height="1686" loading="lazy">
+        <figcaption><strong>San Francisco and Santa Clara gained the most high-earnings jobs; Contra Costa and Solano fell further behind.</strong> San Francisco's high-earnings surplus rose from about 198,600 to 249,400 and accounts for about 52% of the regional increase. Contra Costa ended with the largest deficit, about 114,500 jobs, meaning many of its higher-earning residents work in other counties. Source: LEHD LODES8 WAC and RAC.</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/hf2b_county_changes.png" alt="Heat map of the change in net jobs by county and earnings band. San Francisco, Santa Clara and San Mateo gain in the high band and lose in the lower bands; Contra Costa and Solano show the opposite." width="2312" height="1746" loading="lazy">
+        <figcaption><strong>Job-center counties gained high-earnings jobs while their lower bands shrank; Contra Costa and Solano show the reverse.</strong> San Francisco paired the largest high-earnings gain (+50,700) with the largest middle-band loss (&minus;14,900). Solano lost 18,300 high-earnings jobs from its balance and gained 4,300 in the middle band. Blue = increase, red = decrease, on one shared scale. Source: LEHD LODES8 WAC and RAC.</figcaption>
+      </figure>
+      <div class="caveat">
+        <p><strong>What this cannot show.</strong> The earnings bands use fixed nominal dollar cutoffs, so wage growth and inflation alone move jobs into the high band; part of the high-band growth and the shrinking low band is reclassification, not new jobs. LODES has no worker demographics beyond earnings and age, so we cannot say which groups were affected. <strong>Follow-up:</strong> compare WAC and RAC separately in San Francisco and Solano to see which side drove their opposite shifts.</p>
       </div>
-      <!-- JZ5b: embed HF2b figures once merged. -->
     </section>
 
     <section id="maps">
@@ -217,10 +229,16 @@
 
     <section id="conclusion">
       <h2>Conclusion</h2>
-      <div class="placeholder">
-        <p>The conclusion answers the research question directly, with qualifications. It is written after the content freeze on Wed Dec 2.</p>
-        <p class="who">Owner: Jingjing, from everyone's sections</p>
-      </div>
+      <p><strong>Short answer.</strong> Between 2017 and 2023 the Bay Area's map of where jobs are located barely moved, but how many people commuted to those jobs changed. The data are consistent with remote work weakening the link between a job's address and where its worker spends the day, most clearly in San Francisco. The answer depends on the scale and the data source, and our results show association, not cause.</p>
+      <ul>
+        <li><strong>Job centers stayed put (Hypothesis 1).</strong> Job-center tracts went from 343 to 337, and the share is nearly flat under every threshold we tested. Jobs did not spread out: the top 10% of tracts held 59.5% of jobs in 2019 and 59.8% in 2023, and three case-study centers were back within 0.5% of their 2019 jobs by 2023. Only 7.6% of tracts changed type; Contra Costa was the one county to add several job centers.</li>
+        <li><strong>Commuting still runs from bedroom communities to job centers.</strong> About 71% of commutes within the region ended in a job-center tract in every year, and three quarters of those started in bedroom communities. The share crossing a county line rose slightly, from 42.4% in 2019 to 43.9% in 2023. San Francisco still drew the most workers from other counties, though 4% fewer in 2023 than in 2019.</li>
+        <li><strong>Remote work is where the two daytime estimates part ways (Hypothesis 2).</strong> Working from home rose in every county; in San Francisco it went from 7.4% to 24.4%. In 2023 the ACS-based daytime estimate for San Francisco was about 104,000 people below the LODES-based one, far more than the ACS margin of error (about &plusmn;14,000). Residential counties such as Contra Costa, Marin and Sonoma moved the other way. Across all counties the relationship is weak and mixed, so San Francisco is the clearest case, not a region-wide rule.</li>
+        <li><strong>The surplus that grew was high-earnings jobs (Hypothesis 3).</strong> The region's high-earnings job surplus rose by about 98,000 jobs, half of it in San Francisco, while the lower bands shrank. Contra Costa and Solano fell further behind in high-earnings jobs. Part of this is the fixed nominal earnings cutoffs, not new jobs.</li>
+        <li><strong>Scale matters.</strong> The typical change is 170 jobs per tract, 780 per city and 17,478 per county. County totals hide offsetting tract changes, and tract results cannot be read as statements about individual workers.</li>
+      </ul>
+      <p><strong>Why it matters.</strong> Transit, parking and downtown recovery plans are often sized from where jobs are reported. Our results suggest that job location data alone now overstate how many people are in job centers during the day, especially in San Francisco, while employment maps look almost unchanged. Planners can pair job counts with commuting and remote-work data before assuming a return to pre-2020 daytime populations.</p>
+      <p><strong>What we would do next.</strong> Use mobility or transit ridership data to measure who is physically present, carry ACS margins of error through every county comparison, and look at tract-level changes inside San Francisco and Solano, where the earnings shifts were largest.</p>
     </section>
 
     <section id="team">

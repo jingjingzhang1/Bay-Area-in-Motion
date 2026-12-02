@@ -18,6 +18,7 @@ from src.visualization import hero_map as hm
 HERE = Path(__file__).parent
 CELL_LON, CELL_LAT = 0.07, 0.055      # about 6 km grid cells for the flow lines
 TOP_FLOWS = 320                       # largest cell-to-cell flows drawn per year
+TOP_JC_FLOWS = 360                    # largest home-area-to-job-center flows drawn per year
 OUT = {"pop": OUTPUT_DIR / "maps/population_twinkle_map.html",
        "flows": OUTPUT_DIR / "maps/job_center_flows_map.html",
        "remote": OUTPUT_DIR / "maps/remote_work_map.html"}
@@ -67,6 +68,55 @@ def flows_by_year(ids, lon, lat, wac, rac):
     return centroids, result
 
 
+def arc_quotas(weights, total):
+    """Split `total` arcs across groups in proportion to `weights` (largest-remainder rounding)."""
+    w = np.asarray(weights, float)
+    raw = total * w / w.sum()
+    out = np.floor(raw).astype(int)
+    for k in np.argsort(-(raw - out))[: total - out.sum()]:
+        out[k] += 1
+    return out.tolist()
+
+
+def job_center_flows(ids, lon, lat, typ):
+    """Commutes into job centers, per year.
+
+    Each flow is (home cell, home tract type, job-center tract) -> commuters, so the map can end the
+    arc on top of the job-center column and colour it by the kind of area people commute from.
+    Also returns, per year, the share of in-region commutes by home type x work type (3 x 3).
+    """
+    cell_of = dict(zip(ids, cell_index(lon, lat)))
+    cells = sorted(set(cell_of.values()))
+    slot = {c: k for k, c in enumerate(cells)}
+    centroids = []
+    for c in cells:
+        members = [k for k, t in enumerate(ids) if cell_of[t] == c]
+        centroids.append([round(float(lon[members].mean()), 4), round(float(lat[members].mean()), 4)])
+    index = {t: k for k, t in enumerate(ids)}
+    flows, mix = {}, {}
+    for j, year in enumerate(YEARS):
+        kind = dict(zip(ids, typ[:, j]))
+        parts = [c.groupby(["h_tract", "w_tract"], as_index=False)["S000"].sum() for c in iter_od(year)]
+        d = pd.concat(parts).groupby(["h_tract", "w_tract"], as_index=False)["S000"].sum()
+        d = d[d.h_tract.isin(index) & d.w_tract.isin(index)].copy()
+        d["hk"] = d.h_tract.map(kind)
+        d["wk"] = d.w_tract.map(kind)
+        table = d.pivot_table(index="hk", columns="wk", values="S000", aggfunc="sum").reindex(index=range(3), columns=range(3)).fillna(0)
+        mix[str(year)] = (table / table.values.sum() * 100).round(2).values.tolist()
+        jc = d[(d.wk == 2)].copy()
+        jc["o"] = jc.h_tract.map(lambda t: slot[cell_of[t]])
+        jc = jc[jc.o != jc.w_tract.map(lambda t: slot[cell_of[t]])]
+        g = jc.groupby(["o", "hk", "w_tract"], as_index=False)["S000"].sum()
+        # Give each home type a share of the arcs equal to its share of commuters into job centers,
+        # so the colours on the map match the real mix (largest flows within each type).
+        share = jc.groupby("hk")["S000"].sum().reindex(range(3)).fillna(0)
+        quota = arc_quotas(share.to_numpy(), TOP_JC_FLOWS)
+        g = pd.concat([g[g.hk == k].nlargest(quota[k], "S000") for k in range(3)])
+        flows[str(year)] = [[int(r.o), int(r.hk), index[r.w_tract], int(r.S000)] for r in g.itertuples()]
+        print(year, "job-center flows kept:", len(g), "largest:", int(g.S000.max()))
+    return centroids, flows, mix
+
+
 def county_wfh():
     day = pd.read_csv(TABLES_DIR / "daytime_county.csv")
     out = []
@@ -104,11 +154,10 @@ def main():
     pop = dict(base, pop=np.nan_to_num(s["pop"]).astype(int).tolist(), cls=s["pop_cls"].tolist(),
                breaks=[int(b) for b in s["pop_breaks"]])
     build("population_twinkle.html.j2", pop, OUT["pop"])
-    centroids, flows = flows_by_year(s["ids"], s["lon"], s["lat"], s["wac"], s["rac"])
+    centroids, flows, mix = job_center_flows(s["ids"], s["lon"], s["lat"], s["typ"])
     share = pd.read_csv(TABLES_DIR / "od_cross_county_share.csv").set_index("year")["pct_cross_county"]
     jc = dict(base, wac=np.nan_to_num(s["wac"]).astype(int).tolist(), type=s["typ"].tolist(), cells=centroids,
-              flows={str(y): f for y, f in flows.items()}, cross_share=[float(share[y]) for y in YEARS],
-              wfh=county_wfh())
+              jflows=flows, mix=mix, cross_share=[float(share[y]) for y in YEARS], wfh=county_wfh())
     jc["ids"] = s["ids"]
     build("job_center_flows.html.j2", jc, OUT["flows"])
     remote = {"years": YEARS, "outlines": s["outlines"], "centers": s["centers"],
