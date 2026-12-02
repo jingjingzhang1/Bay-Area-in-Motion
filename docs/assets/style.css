@@ -11,7 +11,7 @@
   --note-line: #d8a928;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -31,12 +31,16 @@ header.site h1 { margin: 0 0 .5rem; font-size: clamp(2rem, 5vw, 3rem); line-heig
 header.site p { margin: 0; max-width: 42rem; font-size: 1.15rem; color: #cfe3ea; }
 header.site .meta { margin-top: 1.25rem; font-size: .95rem; color: #a9c4cf; }
 
-nav.top { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--line); }
-nav.top ul { max-width: 62rem; margin: 0 auto; padding: 0 1rem; list-style: none; display: flex; flex-wrap: wrap; gap: .25rem .25rem; }
-nav.top a { display: block; padding: .8rem .7rem; text-decoration: none; color: var(--muted); font-size: .95rem; font-weight: 600; border-bottom: 3px solid transparent; }
-nav.top a:hover { color: var(--teal-dark); border-bottom-color: var(--teal); }
-
-main { max-width: 62rem; margin: 0 auto; padding: 0 1.25rem 3rem; }
+/* Two columns: section list on the left, content on the right. */
+.layout { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: 0 2.5rem; max-width: 80rem; margin: 0 auto; padding: 0 1.25rem; }
+nav.side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 2.25rem 0 2rem; }
+nav.side .navtitle { margin: 0 0 .5rem .75rem; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+nav.side ul { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--line); }
+nav.side a { display: block; margin-left: -2px; padding: .4rem .75rem; border-left: 2px solid transparent; text-decoration: none; color: var(--muted); font-size: .95rem; font-weight: 600; line-height: 1.35; }
+nav.side a:hover, nav.side a.current { color: var(--teal-dark); border-left-color: var(--teal); background: var(--wash); }
+.content { min-width: 0; }
+main { max-width: 62rem; padding: 0 0 3rem; }
+.glance { max-width: 62rem; }
 section { padding: 2.75rem 0 .5rem; border-bottom: 1px solid var(--line); }
 section:last-of-type { border-bottom: 0; }
 h2 { margin: 0 0 .75rem; font-size: 1.75rem; line-height: 1.25; }
@@ -70,20 +74,39 @@ th { background: var(--wash); }
 footer { background: var(--wash); border-top: 1px solid var(--line); padding: 1.75rem 1.25rem; color: var(--muted); font-size: .95rem; }
 footer .wrap { max-width: 62rem; margin: 0 auto; }
 
-@media (max-width: 40rem) {
-  nav.top a { padding: .65rem .5rem; font-size: .9rem; }
+@media (max-width: 56rem) {
+  html { scroll-padding-top: 3.5rem; }
+  .layout { display: block; padding: 0; }
+  nav.side { position: sticky; top: 0; z-index: 10; max-height: none; padding: 0; background: var(--paper); border-bottom: 1px solid var(--line); overflow-x: auto; }
+  nav.side .navtitle { display: none; }
+  nav.side ul { display: flex; border-left: 0; white-space: nowrap; padding: 0 .5rem; }
+  nav.side a { margin: 0; padding: .7rem .6rem; border-left: 0; border-bottom: 3px solid transparent; font-size: .9rem; }
+  nav.side a:hover, nav.side a.current { border-bottom-color: var(--teal); background: none; }
+  .content { padding: 0 1.25rem; }
   section { padding-top: 2rem; }
 }
 
 .mapframe { display: block; width: 100%; height: 70vh; min-height: 420px; border: 1px solid var(--line); border-radius: 6px; background: var(--wash); }
 .maplink { margin: .5rem 0 1.5rem; font-size: .95rem; }
 
-.hero { background: #07101c; }
-.heroframe { display: block; width: 100%; height: min(88vh, 860px); min-height: 560px; border: 0; background: #07101c; }
-.hero .maplink { margin: 0; padding: .6rem 1.25rem; color: #c8d4e2; max-width: 62rem; margin-inline: auto; }
-.hero .maplink a { color: #ffb74d; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.25rem; margin: 1.25rem 0 .5rem; }
+.card { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+.card img { display: block; width: 100%; height: auto; aspect-ratio: 11 / 7; object-fit: cover; background: #07101c; }
+.cardbody { padding: .9rem 1.1rem 1.1rem; display: flex; flex-direction: column; flex: 1; }
+.cardbody h3 { margin: 0 0 .35rem; }
+.cardbody p { margin: 0 0 .6rem; }
+.stat { color: var(--muted); }
+.stat strong { color: var(--ink); font-size: 1.15rem; }
+.actions { margin-top: auto; display: flex; gap: 1rem; align-items: center; }
+.actions button { font: inherit; font-weight: 600; color: #fff; background: var(--teal); border: 0; border-radius: 6px; padding: .45rem .9rem; cursor: pointer; }
+.actions button:hover { background: var(--teal-dark); }
+.stage { margin: 1.5rem 0 .5rem; }
+.stage .maplink { max-width: 46rem; }
 
-.herotabs { display: flex; gap: .5rem; justify-content: center; padding: .6rem 1.25rem; background: #07101c; }
-.herotabs button { font: inherit; color: #eaf1f8; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; padding: .45rem .9rem; cursor: pointer; }
-.herotabs button[aria-selected="true"] { background: #ffb703; color: #1a1205; border-color: #ffb703; font-weight: 600; }
-.hero [hidden] { display: none; }
+/* A map iframe only gets the wheel and touch after a click, so the page can scroll past it. */
+.mapwrap { position: relative; }
+.mapguard { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; cursor: pointer; display: flex; align-items: flex-start; justify-content: center; padding-top: 1rem; }
+.mapguard span { font: 600 .9rem system-ui, sans-serif; color: #fff; background: rgba(15, 25, 38, .78); padding: .35rem .8rem; border-radius: 999px; opacity: 0; transition: opacity .2s; }
+.mapwrap:hover .mapguard span, .mapguard:focus-visible span { opacity: 1; }
+.mapwrap.active .mapguard { display: none; }
+.heroframe { display: block; width: 100%; height: min(80vh, 760px); min-height: 480px; border: 0; border-radius: 6px; background: #07101c; }
