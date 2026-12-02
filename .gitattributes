@@ -23,3 +23,4 @@
 /outputs/maps/*.html linguist-generated
 /outputs/**/*.html linguist-generated
 /data/**/*.html linguist-generated
+src/visualization/*.html.j2 linguist-language=HTML
