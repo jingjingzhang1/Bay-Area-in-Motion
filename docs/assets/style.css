@@ -45,7 +45,7 @@ section { padding: 2.75rem 0 .5rem; border-bottom: 1px solid var(--line); }
 section:last-of-type { border-bottom: 0; }
 h2 { margin: 0 0 .75rem; font-size: 1.75rem; line-height: 1.25; }
 h3 { margin: 1.75rem 0 .5rem; font-size: 1.2rem; }
-p, li { max-width: 46rem; }
+p, li { max-width: 46rem; overflow-wrap: break-word; }
 .lede { font-size: 1.15rem; color: var(--muted); }
 .tag { display: inline-block; margin-bottom: .5rem; padding: .1rem .6rem; border-radius: 999px; background: var(--wash); color: var(--teal-dark); font-size: .8rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
 
