@@ -39,12 +39,14 @@ def run_cleaning(extras=False, force_refresh=False):
 
     print("\n== Cleaning: LODES WAC/RAC ==")
     from src.data.clean_wac_rac import clean_wac_rac
-    if WAC_RAC_TRACTS.exists():
+    log_path = TABLES_DIR / "wac_rac_row_log.csv"
+    if WAC_RAC_TRACTS.exists() and log_path.exists():
         print(f"Skipping {WAC_RAC_TRACTS.name} (already cleaned)")
     else:
-        _, log = clean_wac_rac(YEARS)
-        if len(log):
-            log.to_csv(TABLES_DIR / "wac_rac_row_log.csv", index=False)
+        output = None if WAC_RAC_TRACTS.exists() else WAC_RAC_TRACTS
+        _, log = clean_wac_rac(YEARS, output_path=output)
+        if len(log) == len(YEARS):
+            log.to_csv(log_path, index=False)
             print(log)
 
     print("\n== Cleaning: ACS county (Census API) ==")
