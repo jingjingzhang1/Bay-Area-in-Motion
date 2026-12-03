@@ -107,7 +107,7 @@ def plot_county_estimates_by_category(panel):
     for ax in axes.flat:
         ax.set_visible(False)
     fig.subplots_adjust(left=0.095, right=0.97, top=0.77, bottom=0.135, wspace=0.34, hspace=0.54)
-    heading(fig, "San Francisco's survey estimate fell well below job records",
+    heading(fig, "Daytime population by county: survey (ACS) and job-record (LODES) estimates, 2017\u20132023",
             "Daytime population = residents + people who work in the county \u2212 residents who work elsewhere. "
             "ACS uses survey answers; LODES uses employer job records.")
     for category, category_axes in zip(CATEGORY_ORDER, rows_by_category):
@@ -149,7 +149,7 @@ def plot_remote_work_by_category(paired, moe=None):
         gridspec_kw={"width_ratios": [len(counties_by_category[group]) for group in CATEGORY_ORDER]},
     )
     fig.subplots_adjust(left=0.08, right=0.98, top=0.68, bottom=0.22, wspace=0.24)
-    heading(fig, "Working from home rose in every county between 2019 and 2023",
+    heading(fig, "Share of resident workers working from home by county, 2019 and 2023",
             "2019 is the last year before COVID-19 and 2023 the latest year. Bars show the share of resident workers "
             "who mainly worked from home.")
     for ax, category in zip(axes, CATEGORY_ORDER):
@@ -196,7 +196,7 @@ def plot_wfh_share_by_category(panel):
              for county in sorted(data.loc[data["category"].eq(category), "county_name"].unique())]
     fig, axes = plt.subplots(2, 5, figsize=(14, 6.6), sharex=True, sharey=True)
     fig.subplots_adjust(left=0.07, right=0.98, top=0.76, bottom=0.20, wspace=0.12, hspace=0.42)
-    heading(fig, "Working from home jumped after 2019 and stayed higher in every county",
+    heading(fig, "Share of resident workers working from home by county, 2017\u20132023",
             "Share of resident workers who mainly worked from home. Each panel highlights one county; "
             "the other nine are in gray for comparison.")
     for ax, county in zip(axes.flat, order):

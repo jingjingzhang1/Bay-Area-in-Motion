@@ -7,8 +7,7 @@ import pandas as pd
 from src.utils.config import FIGURES_DIR, TABLES_DIR
 
 INBOUND, OUTBOUND = "#0b7f7a", "#d9731a"
-TITLE = ("San Francisco still draws the most workers from other counties,\n"
-         "but its inbound commuters were 4% lower in 2023 than in 2019")
+TITLE = "Workers commuting into and out of each Bay Area county, 2017\u20132023"
 CAPTION = ("Source: LEHD LODES origin-destination files (main jobs), 2017-2023. Scope: commutes with home and work both in the nine Bay Area "
            "counties; workers who live or work outside them are excluded.\nEach panel has its own vertical scale. Caveat: LODES counts jobs by workplace address, so remote "
            "workers are still counted where their employer's site is, and 2020 is a pandemic year.")

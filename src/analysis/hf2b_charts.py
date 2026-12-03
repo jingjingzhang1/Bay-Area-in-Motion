@@ -45,7 +45,7 @@ def trends(means):
            ylabel="Mean annual net jobs (WAC − RAC)", ylim=(0, None), xlim=(-.17, 2.17))
     ax.yaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
     ax.grid(axis="y", alpha=.18)
-    ax.set_title("High-earnings jobs drove the Bay Area's growing job surplus; lower bands shrank",
+    ax.set_title("Bay Area net jobs by earnings band before, during and after COVID-19, 2017\u20132023",
                  loc="left", pad=16)
     fig.text(.11, .01, SOURCE, fontsize=8, color="#555f68", va="bottom")
     return fig
@@ -64,8 +64,7 @@ def county_levels(means):
     ax.axvline(0, color="#65717a", linewidth=.9)
     ax.xaxis.set_major_formatter(StrMethodFormatter("{x:,.0f}"))
     ax.grid(axis="x", alpha=.18)
-    ax.set_title("San Francisco and Santa Clara gained the most high-earnings jobs;\n"
-                 "Contra Costa and Solano fell further behind", loc="left", pad=14)
+    ax.set_title("High-earnings net jobs by county, 2017\u201319 and 2022\u201323", loc="left", pad=14)
     ax.legend(frameon=False, loc="lower right")
     fig.tight_layout(rect=(0, .08, 1, 1))
     fig.text(.01, .005, SOURCE, fontsize=7.5, color="#555f68", va="bottom")
@@ -87,9 +86,8 @@ def county_changes(means):
            yticks=range(len(delta)), yticklabels=delta.index)
     ax.tick_params(length=0, pad=8)
     ax.xaxis.tick_top()
-    ax.set_title("Job-center counties gained high-earnings jobs while their lower bands\n"
-                 "shrank; Contra Costa and Solano show the reverse\n"
-                 "Change in mean annual net jobs, 2022–23 minus 2017–19", loc="left", pad=15)
+    ax.set_title("Change in mean annual net jobs by county and earnings band\n"
+                 "2022\u201323 minus 2017\u201319", loc="left", pad=15)
     fig.colorbar(im, ax=ax, shrink=.8, label="Change in jobs",
                  format=StrMethodFormatter("{x:,.0f}"))
     fig.tight_layout(rect=(0, .1, 1, 1))
