@@ -46,9 +46,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <div id="side" class="glass"></div>
   <div id="legend" class="glass"><div>Height and colour = % of workers at home</div><div id="bar"></div><div><span>0%</span><span>30%</span></div></div>
   <div id="dock" class="glass"><span>Year</span></div>
-  <div id="foot" class="glass">Drag to rotate, shift-drag or right-drag to move, scroll to zoom. Source: ACS 1-year, table B08301 (resident workers). The ACS did not release a standard 2020 1-year estimate, and Napa is not published for 2021–2022.</div>
+  <div id="foot" class="glass">Drag to rotate, shift-drag or right-drag to move, scroll to zoom. The needle points north; the scale bar measures distance across the screen. Source: ACS 1-year, table B08301 (resident workers). The ACS did not release a standard 2020 1-year estimate, and Napa is not published for 2021–2022.</div>
 </div>
 <script>
+/*__MAP_AIDS__*/
 const D=/*__DATA__*/null;
 (()=>{
 const cv=document.getElementById("c"),ctx=cv.getContext("2d"),Y=D.years,NY=Y.length;
@@ -101,6 +102,7 @@ function draw(now){
  for(const[n,val,x,y]of labels){ctx.font="bold 15px system-ui";const t=val==null?"n/a":val.toFixed(1)+"%";const w=Math.max(ctx.measureText(t).width,ctx.measureText(n.toUpperCase()).width*0.8)+12;
   ctx.fillStyle="rgba(8,16,28,.72)";ctx.beginPath();ctx.roundRect(x-w/2,y-30,w,38,6);ctx.fill();
   ctx.fillStyle="#fff";ctx.fillText(t,x,y-6);ctx.font="10px system-ui";ctx.fillStyle="#b9c8d8";ctx.fillText(n.toUpperCase(),x,y+5)}
+ drawMapAids(ctx,-sn*cam.k,-cc*cam.k*ct,cam.k/KM_PER_UNIT,"legend");
 }
 function frame(now){
  if(fly){const t=clamp01((now-fly.t0)/fly.d),e=ease(t);for(const k of["yaw","tilt","k","ox","oy"])cam[k]=fly.a[k]+(fly.b[k]-fly.a[k])*e;if(t>=1)fly=null;dirty=true}

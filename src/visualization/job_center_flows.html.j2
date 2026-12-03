@@ -53,9 +53,10 @@ button[aria-pressed=true]{background:var(--pink);color:#1a1205;border-color:var(
   <div id="legend" class="glass"></div>
   <div id="tip" class="glass"></div>
   <div id="dock" class="glass"><span>Year</span></div>
-  <div id="foot" class="glass">Drag the map to move it out of the way, scroll to zoom. Sources: LEHD LODES 2017–2023 (jobs and origin-destination), ACS 1-year (remote work). Arcs add up commuters from ~6 km home areas to each job-center tract; 360 per year, split by home type in proportion to all commuters into job centers. Area types use the 1.25 jobs-per-resident-job rule.</div>
+  <div id="foot" class="glass">Drag the map to move it out of the way, scroll to zoom. The scale bar measures distance across the screen. Sources: LEHD LODES 2017–2023 (jobs and origin-destination), ACS 1-year (remote work). Arcs add up commuters from ~6 km home areas to each job-center tract; 360 per year, split by home type in proportion to all commuters into job centers. Area types use the 1.25 jobs-per-resident-job rule.</div>
 </div>
 <script>
+/*__MAP_AIDS__*/
 const D=/*__DATA__*/null;
 (()=>{
 const cv=document.getElementById("c"),ctx=cv.getContext("2d"),Y=D.years,NY=Y.length,N=D.lon.length;
@@ -143,6 +144,7 @@ function draw(now){
    if(animate){ctx.globalCompositeOperation="lighter";const n=1+Math.round(2*Math.min(vv,1));for(let m=0;m<n;m++){const base=((now*.00011*(.6+.8*((k*37)%10)/10))+(m/n)+((k*13)%100)/100)%1;
     for(let tr=0;tr<6;tr++){const t=base-tr*.014;if(t<0)continue;const[x,y]=pt(t);ctx.fillStyle=`rgba(${c},${(.85-tr*.14)*al})`;ctx.beginPath();ctx.arc(x,y,(1.4+1.2*Math.sqrt(vv))*(1-tr*.1),0,6.283);ctx.fill()}}}}}
  ctx.globalCompositeOperation="source-over";
+ drawMapAids(ctx,0,-view.k*ct,view.k/KM_PER_UNIT,"legend");
 }
 function frame(now){if(tweenOn||animate||dirty){draw(now);dirty=false}requestAnimationFrame(frame)}
 // ---- side panel, legend, controls

@@ -112,44 +112,44 @@ def main():
         index=False,
     )
 
-    # Figure: share of tracts classified as job centers
+    # Figure: share of tracts classified as job centers, one line per threshold rule
+    from src.visualization.chart_style import (
+        PALETTE, MUTED, apply_style, label_line_ends, title_block, source_note, save,
+    )
+    names = {
+        "Lenient": "Lenient (1.10 / 0.90)",
+        "Baseline": "Baseline (1.25 / 0.80)",
+        "Strict": "Strict (1.50 / 0.67)",
+    }
+    colors = dict(zip(names.values(), PALETTE))
     fig, ax = plt.subplots(figsize=(10, 6))
-
+    fig.subplots_adjust(left=0.08, right=0.78, top=0.80, bottom=0.17)
+    series = {}
     for scenario in SCENARIOS:
-        subset = result[result["scenario"] == scenario]
-        ax.plot(
-            subset["year"],
-            subset["job_center_share_pct"],
-            marker="o",
-            linewidth=2,
-            label=scenario,
-        )
+        subset = result[result["scenario"] == scenario].sort_values("year")
+        label = names[scenario]
+        ax.plot(subset["year"], subset["job_center_share_pct"], marker="o",
+                linewidth=2.2, markersize=5, color=colors[label])
+        series[label] = (subset["year"], subset["job_center_share_pct"])
 
-    ax.set_title(
-        "Sensitivity of Job Center Classification\n"
-        "Bay Area Census Tracts, 2017-2023"
-    )
-    ax.set_xlabel("Year")
-    ax.set_ylabel("Census Tracts Classified as Job Centers (%)")
+    apply_style(ax)
+    ax.set_xlabel("Year", color=MUTED)
+    ax.set_ylabel("Census tracts classified as job centers (%)", color=MUTED)
     ax.set_xticks(range(2017, 2024))
-    ax.set_ylim(bottom=0)
-    ax.grid(alpha=0.25)
-    ax.legend(title="Threshold Scenario")
-
-    fig.text(
-        0.5, 0.01,
-        "Source: LEHD LODES8 WAC/RAC. "
-        "Scenarios use different WAC/RAC thresholds.",
-        ha="center",
-        fontsize=9,
+    ax.set_ylim(0, 25)
+    label_line_ends(ax, series, colors)
+    title_block(
+        fig,
+        "Share of Bay Area census tracts classified as job centers, 2017-2023",
+        "Three threshold rules (workplace jobs per resident job: job center / bedroom community)",
     )
-
-    fig.tight_layout(rect=[0, 0.05, 1, 1])
-    fig.savefig(
-        FIGURES / "fig_ck1b_job_center_sensitivity.png",
-        dpi=200,
+    source_note(
+        fig,
+        "Source: LEHD LODES8 WAC and RAC, primary jobs, 1,765 tracts in the nine Bay Area counties.\n"
+        "A tract is a job center when workplace jobs (WAC) divided by jobs held by residents (RAC) is at "
+        "least the first number of its rule.",
     )
-    plt.close(fig)
+    save(fig, FIGURES / "fig_ck1b_job_center_sensitivity.png")
 
     print("\n=== CK1b: Job Center Sensitivity ===")
     print(

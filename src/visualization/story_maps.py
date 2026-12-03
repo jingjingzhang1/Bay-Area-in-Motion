@@ -138,8 +138,9 @@ def county_wfh_table():
 
 def build(template_name, payload, target):
     shared = (HERE / "story_shared.js").read_text()
+    aids = (HERE / "map_aids.js").read_text()
     html = (HERE / template_name).read_text()
-    html = html.replace("/*__SHARED__*/", shared).replace("/*__DATA__*/null", json.dumps(payload, separators=(",", ":"), allow_nan=False))
+    html = html.replace("/*__SHARED__*/", shared).replace("/*__MAP_AIDS__*/", aids).replace("/*__DATA__*/null", json.dumps(payload, separators=(",", ":"), allow_nan=False))
     if len(html.encode()) > 20_000_000:
         raise ValueError(f"{target.name} exceeds 20 MB")
     target.parent.mkdir(parents=True, exist_ok=True)
