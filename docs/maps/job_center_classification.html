@@ -112,8 +112,14 @@ input[type="checkbox"] {
 
 </head>
 <body>
+<!-- On the project site the map is embedded with ?embed=1: only the map and its controls show,
+     and the site puts the county table and notes on the page itself. -->
+<script>if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add("embed");</script>
+<style>.embed .fullonly { display: none; } .embed body { margin: 8px; }</style>
+<div class="fullonly">
 <h2>Bay Area Job Center Classification, 2017–2023</h2>
 <p>Explore how census tract classifications change over time.</p>
+</div>
 
 <div class="controls">
 <label for="year">Year: <strong id="yearLabel">2023</strong></label>
@@ -158,6 +164,7 @@ Highlight Classification Changes (2017–2023)
 Show County Labels
 </label>
 <div id="map"></div>
+<div class="fullonly">
 <h2>Classification Changes by County</h2>
 <p id="countySummary"></p>
 <table id="countyTable">
@@ -228,6 +235,7 @@ temporary changes between these two years.</p>
 establish that COVID-19 caused the changes.</p>
 
 </section>
+</div>
 
 <style>
 #countyTable {

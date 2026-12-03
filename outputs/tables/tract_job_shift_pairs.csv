@@ -1,0 +1,6 @@
+year,tract_lost,area_lost,jobs_change_lost,tract_gained,area_gained,jobs_change_gained
+2018,06085508101,"Cupertino, west",-24934,06085508102,"Cupertino, east",29879
+2020,06085511705,Stanford Research Park,-14953,06085513000,Stanford campus,16074
+2023,06085511608,"Stanford campus, west",-13013,06085511609,Stanford medical area,14894
+2021,06075017700,"Mission / SoMa West, SF",-17213,06075030101,"Inner Sunset, SF",16041
+2023,06075017700,"Mission / SoMa West, SF",-24673,06075012405,"Civic Center, SF",22525
