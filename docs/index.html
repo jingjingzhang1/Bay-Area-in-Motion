@@ -37,12 +37,28 @@
     <div class="content">
       <section id="glance" class="glance" aria-label="Results at a glance">
         <h2>Results at a glance</h2>
-        <ul class="headlines">
-          <li><strong>Job centers barely moved.</strong> 343 job-center tracts in 2017, 337 in 2023, and jobs were no less concentrated after 2019. <a href="#job-centers">Job centers</a></li>
-          <li><strong>Commuting still runs from bedroom communities to job centers.</strong> About 71% of commutes within the region end in a job-center tract every year. <a href="#job-centers">Commuting</a></li>
-          <li><strong>Remote work pulled the two daytime estimates apart, most clearly in San Francisco.</strong> Working from home rose from 7.4% to 24.4%, and the survey-based daytime estimate ended 104,000 below the job-records one, far beyond its margin of error. <a href="#remote-work">Remote work</a></li>
-          <li><strong>The growing job surplus was in high-earnings jobs.</strong> It rose by about 98,000, half of it in San Francisco, while lower earnings bands shrank. <a href="#earnings">Earnings bands</a></li>
-        </ul>
+        <div class="tiles">
+          <a class="tile" href="#job-centers">
+            <span class="big">6 in 10</span>
+            <strong>COVID didn't move the jobs.</strong>
+            <span>One in ten neighborhoods still holds about six in ten Bay Area jobs, same as before 2020. The number of job-center neighborhoods barely changed: 343 in 2017, 337 in 2023.</span>
+          </a>
+          <a class="tile" href="#job-centers">
+            <span class="big">3 in 4</span>
+            <strong>Bedroom communities feed the job centers.</strong>
+            <span>Job-center neighborhoods are only about 1 in 5 tracts but hold about 7 in 10 jobs. Three in four people who commute to them from within the region live in bedroom communities, and that held every year from 2017 to 2023.</span>
+          </a>
+          <a class="tile hot" href="#remote-work">
+            <span class="big">100,000</span>
+            <strong>San Francisco's remote-work gap.</strong>
+            <span>In 2023, job records placed about 100,000 more people at work in San Francisco than the census survey found, a gap that was close to zero in 2019. Over the same years, working from home more than tripled, from 7% to 24%.</span>
+          </a>
+          <a class="tile" href="#earnings">
+            <span class="big">+98,000</span>
+            <strong>The growth was in high-paying jobs.</strong>
+            <span>Compared with the workers who live here, the region gained about 98,000 more high-paying jobs, half of them in San Francisco, while the lower-paid side shrank (partly because wages rose).</span>
+          </a>
+        </div>
         <p class="lede">Two maps picture the story. Each still shows 2023; open a map to change the year, zoom and rotate. The detailed tract maps are in the <a href="#classification-map">Job centers</a> and <a href="#earnings">Earnings bands</a> sections.</p>
         <div class="cards">
           <article class="card">
@@ -176,6 +192,65 @@
         <img src="figures/fig_inbound_outbound_by_county.png" alt="Nine small line charts, one per county, of workers commuting in from and out to other Bay Area counties, 2017 to 2023. San Francisco has by far the largest inbound line; Contra Costa, Solano and Alameda send out more workers than they take in." width="1920" height="1680" loading="lazy">
         <figcaption><strong>San Francisco still draws the most workers from other counties, but its inbound commuters were 4% lower in 2023 than in 2019.</strong> Its net inflow was about 191,000 workers in 2023. Contra Costa, Solano, Alameda and Sonoma send out more workers than they take in, and Santa Clara's inbound commuters rose 5% over the same period. Each panel has its own vertical scale. Source: LEHD LODES origin-destination files, main jobs, commutes with home and work both in the nine counties. LODES places remote workers at their employer's site.</figcaption>
       </figure>
+
+      <h3>Who fills the job centers?</h3>
+      <p>Job-center tracts are about 1 in 5 tracts but hold about 7 in 10 jobs, so it is no surprise that about 71% of commutes within the region end in one. The more telling number is where those commuters live: <strong>three in four come from bedroom communities</strong>, in every year from 2017 to 2023. COVID did not change this.</p>
+      <p><strong>How we counted.</strong> We use the LODES commuting (OD) files, primary jobs only, and keep the commutes with both home and work in the nine counties, about 3 million a year. Each tract gets that year's area type from the 1.25 rule, and we add up commuters by the type of their home tract and their work tract. LODES places a job at the employer's address, so a remote worker still counts as commuting there.</p>
+      <details class="check">
+        <summary>Commutes into job centers by home area type, every year</summary>
+        <div class="tablewrap">
+        <table class="numtable">
+          <caption>Commutes with home and work in the nine counties. The last three columns add up to 100% of commutes ending in a job center. Source: LEHD LODES8 OD, primary jobs; CK1a tract typology. Table: outputs/tables/commutes_by_area_type.csv.</caption>
+          <thead><tr><th>Year</th><th>Commutes</th><th>End in a job center</th><th>&hellip; from bedroom communities</th><th>&hellip; from balanced areas</th><th>&hellip; from job centers</th></tr></thead>
+          <tbody>
+            <tr><td>2017</td><td>3,006,591</td><td>70.8%</td><td>75.1%</td><td>7.1%</td><td>17.8%</td></tr>
+            <tr><td>2018</td><td>3,075,226</td><td>70.7%</td><td>74.6%</td><td>7.9%</td><td>17.6%</td></tr>
+            <tr><td>2019</td><td>3,106,524</td><td>70.7%</td><td>74.9%</td><td>7.3%</td><td>17.8%</td></tr>
+            <tr><td>2020</td><td>2,931,279</td><td>71.3%</td><td>74.3%</td><td>7.4%</td><td>18.3%</td></tr>
+            <tr><td>2021</td><td>2,845,744</td><td>71.1%</td><td>74.5%</td><td>7.0%</td><td>18.4%</td></tr>
+            <tr><td>2022</td><td>2,982,050</td><td>70.7%</td><td>73.8%</td><td>7.5%</td><td>18.7%</td></tr>
+            <tr><td>2023</td><td>3,000,317</td><td>70.5%</td><td>74.0%</td><td>7.3%</td><td>18.7%</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </details>
+
+      <h3>Santa Clara's commuting shuffle</h3>
+      <p>Between 2019 and 2023, <strong>fewer Santa Clara residents worked in Santa Clara (&minus;22,600)</strong>, while more of its jobs were held by people living elsewhere: Alameda (+8,100), San Joaquin (+4,700), Contra Costa (+3,800). At the same time, <strong>more Santa Clara residents held jobs in San Francisco (+8,100)</strong>. So the county's job total grew a little while its commuting got more tangled in both directions.</p>
+      <p>One clue says part of this is remote work rather than longer drives: <strong>Los Angeles County</strong> shows up on both lists, with about 3,600 more Santa Clara jobs held by LA residents and 3,700 more Santa Clara residents holding LA jobs. Hardly anyone commutes daily between the Bay Area and LA, so these are most likely jobs recorded at an employer's address while the worker stays home. Some of the Santa Clara-to-San Francisco increase may be the same thing. LODES cannot follow individual people, so we cannot say these are the same workers trading places.</p>
+      <details class="check">
+        <summary>Santa Clara's commuting, 2019 and 2023</summary>
+        <div class="tablewrap">
+          <table class="numtable captop">
+            <caption>Jobs located in Santa Clara, by the worker's home county (top 8 in 2023).</caption>
+            <thead><tr><th>County</th><th>2019</th><th>2023</th><th>Change</th></tr></thead>
+            <tbody>
+              <tr><td>Santa Clara</td><td>612,096</td><td>589,536</td><td>&minus;22,560</td></tr>
+              <tr><td>Alameda</td><td>107,296</td><td>115,353</td><td>+8,057</td></tr>
+              <tr><td>San Mateo</td><td>65,564</td><td>64,335</td><td>&minus;1,229</td></tr>
+              <tr><td>San Francisco</td><td>34,180</td><td>34,283</td><td>+103</td></tr>
+              <tr><td>Contra Costa</td><td>30,417</td><td>34,236</td><td>+3,819</td></tr>
+              <tr><td>San Joaquin</td><td>17,322</td><td>21,976</td><td>+4,654</td></tr>
+              <tr><td>Santa Cruz</td><td>20,560</td><td>21,251</td><td>+691</td></tr>
+              <tr><td>Los Angeles</td><td>15,368</td><td>18,924</td><td>+3,556</td></tr>
+            </tbody>
+          </table>
+          <table class="numtable captop">
+            <caption>Santa Clara residents' jobs, by work county (top 8 in 2023). Source: LEHD LODES8 OD, California main files, primary jobs. Table: outputs/tables/santa_clara_commute_flows_2019_2023.csv.</caption>
+            <thead><tr><th>County</th><th>2019</th><th>2023</th><th>Change</th></tr></thead>
+            <tbody>
+              <tr><td>Santa Clara</td><td>612,096</td><td>589,536</td><td>&minus;22,560</td></tr>
+              <tr><td>Alameda</td><td>69,355</td><td>71,755</td><td>+2,400</td></tr>
+              <tr><td>San Mateo</td><td>60,739</td><td>61,196</td><td>+457</td></tr>
+              <tr><td>San Francisco</td><td>37,007</td><td>45,106</td><td>+8,099</td></tr>
+              <tr><td>Los Angeles</td><td>12,693</td><td>16,413</td><td>+3,720</td></tr>
+              <tr><td>Contra Costa</td><td>14,287</td><td>13,234</td><td>&minus;1,053</td></tr>
+              <tr><td>Sacramento</td><td>9,253</td><td>9,518</td><td>+265</td></tr>
+              <tr><td>Orange</td><td>7,292</td><td>8,394</td><td>+1,102</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
       <figure>
         <img src="figures/fig_ck2_concentration_trends.png" alt="Two line charts, 2017 to 2023: the share of jobs in the top 10% of census tracts, and an index of job concentration (HHI). Both peak in 2020 and end slightly above their 2019 levels." width="1800" height="1440" loading="lazy">
         <figcaption><strong>Jobs did not become less concentrated after 2019.</strong> The top 10% of tracts held 59.5% of jobs in 2019 and 59.8% in 2023, with a peak of 60.4% in 2020. The concentration index (HHI) went from 44.5 to 44.8. The vertical scales are zoomed in, and the changes are all under 1.5 percentage points. Source: LEHD LODES8 WAC.</figcaption>
@@ -355,7 +430,7 @@
       <p><strong>Short answer.</strong> Between 2017 and 2023 the Bay Area's map of where jobs are located barely moved, but how many people commuted to those jobs changed. The data are consistent with remote work weakening the link between a job's address and where its worker spends the day, most clearly in San Francisco. The answer depends on the scale and the data source, and our results show association, not cause.</p>
       <ul>
         <li><strong>Job centers stayed put (Hypothesis 1).</strong> Job-center tracts went from 343 to 337, and the share is nearly flat under every threshold we tested. Jobs did not spread out: the top 10% of tracts held 59.5% of jobs in 2019 and 59.8% in 2023, and three case-study centers were back within 0.5% of their 2019 jobs by 2023. Only 7.6% of tracts changed type; Contra Costa was the one county to add several job centers (<a href="#county-changes">county table</a>).</li>
-        <li><strong>Commuting still runs from bedroom communities to job centers.</strong> About 71% of commutes within the region ended in a job-center tract in every year, and three quarters of those started in bedroom communities. The share crossing a county line rose slightly, from 42.4% in 2019 to 43.9% in 2023. San Francisco still drew the most workers from other counties, though 4% fewer in 2023 than in 2019.</li>
+        <li><strong>Commuting still runs from bedroom communities to job centers.</strong> About 71% of commutes within the region ended in a job-center tract in every year, and three quarters of those started in bedroom communities. The share crossing a county line rose slightly, from 42.4% in 2019 to 43.9% in 2023. San Francisco still drew the most workers from other counties, though 4% fewer in 2023 than in 2019. Santa Clara's commuting got more tangled: fewer residents worked at home county jobs, more of its jobs went to people from Alameda and San Joaquin, and more of its residents held San Francisco jobs, partly remote, judging by a rise in jobs linked to Los Angeles.</li>
         <li><strong>Remote work is where the two daytime estimates part ways (Hypothesis 2).</strong> Working from home rose in every county; in San Francisco it went from 7.4% to 24.4%. In 2023 the ACS-based daytime estimate for San Francisco was about 104,000 people below the LODES-based one, about seven times the ACS margin of error (&plusmn;14,415). Residential counties such as Contra Costa, Marin and Sonoma moved the other way. Across all counties the relationship is weak and mixed, so San Francisco is the clearest case, not a region-wide rule.</li>
         <li><strong>The surplus that grew was high-earnings jobs (Hypothesis 3).</strong> The region's high-earnings job surplus rose by about 98,000 jobs, half of it in San Francisco, while the lower bands shrank. Contra Costa and Solano fell further behind in high-earnings jobs. Part of this is the fixed nominal earnings cutoffs, not new jobs.</li>
         <li><strong>Scale matters.</strong> The typical change is 170 jobs per tract, 780 per city and 17,478 per county. County totals hide offsetting tract changes, and tract results cannot be read as statements about individual workers.</li>
