@@ -56,6 +56,28 @@ The counts below refer to different datasets and geographic units. They should n
 
 **Handling decision:** We flag population estimates with relative MOE above 50%. These observations require caution in interpretation and should not be presented as equally precise as estimates with smaller MOEs. The available MOE describes resident-population uncertainty, not uncertainty for the complete daytime-population proxy or LODES employment counts.
 
+## Work the records cannot fully describe
+
+The five cases above can be counted or flagged in our files. The three gaps below can affect a tract or county even when every field contains a value. The project tables do not identify the affected workers or the number of missing workdays.
+
+### Employment outside covered payrolls
+
+LODES draws primarily on state unemployment insurance wage records and also includes most federal civilian jobs through a separate source. An unincorporated freelancer’s own-account work leaves no employee wage record. The same applies to a gig performed as an independent contractor. A gig paid as covered employee work can appear, and a person who freelances alongside a covered job can appear through that job. [Census documentation on LODES coverage and federal employment](https://lehd.ces.census.gov/doc/help/onthemap/FederalEmploymentInOnTheMap.pdf)
+
+For H1, counting only covered primary jobs understates the scale of employment relative to all work. A tract with many independent businesses can look less job-rich, but the direction of bias in the regional concentration statistic depends on where omitted jobs cluster. For H3, adding omitted workplace jobs would raise WAC; adding jobs held by residents would raise RAC. A county’s WAC − RAC could therefore rise, fall or stay the same. Contractor earnings and their locations are absent, so we cannot assign those jobs to a monthly earnings band or tell which band’s surplus is most affected.
+
+### Work done away from the recorded establishment
+
+LODES locates a job at its associated business establishment. The record does not say whether the worker traveled there on a particular day. Consider a San Francisco employee working from home in Contra Costa: the job stays on the San Francisco side of the ledger that day. The LODES daytime proxy can consequently put too many people in the office district and too few in the residential area. When home and office are in the same county, a shift visible at neighborhood scale can disappear in the county totals. [Census OnTheMap FAQ on employment location and remote work](https://lehd.ces.census.gov/applications/help/onthemap/faqs.html)
+
+In H2, San Francisco’s lower ACS-based daytime estimate in 2023 is consistent with that mechanism. The difference also reflects survey uncertainty and differences in worker coverage. Neither source tracks daily attendance, so subtracting the two estimates cannot isolate the number working remotely.
+
+### A hybrid week summarized by one answer
+
+The ACS asks where a person worked during the reference week and how they usually got to work. Its commuting measures summarize the primary job, workplace and usual travel mode. On a multimodal commute, the mode covering the greatest distance is reported. The work-from-home category can miss a person who drove to the office on three days and worked at home on two. Conversely, someone usually working at home can still make office trips. [Census ACS commuting questions and workplace geography](https://www.census.gov/topics/employment/commuting/about/faq.html) · [Census report on measuring home-based work](https://www.census.gov/content/dam/Census/library/publications/2023/acs/acs-52.pdf)
+
+For H2, the published share can understate how many workers did *any* work from home. It gives no count of remote days per worker. Without that distribution, the tables cannot tell us the share of all workdays spent at home, the size of the understatement in hybrid participation, or the resulting correction to a particular county’s daytime proxy.
+
 ## Limitations and Interpretation
 
 These five issues do not all represent the same kind of missingness. Some observations were never published, some geographic units are not applicable to residential analysis, and others are available but statistically unreliable.
