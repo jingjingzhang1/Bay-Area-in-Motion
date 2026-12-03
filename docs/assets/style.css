@@ -132,3 +132,4 @@ table.decisions td:first-child { width: 24%; }
 .tile.hot { border-top-color: #c2410c; }
 .tile.hot .big { color: #c2410c; }
 @media (max-width: 40rem) { .tiles { grid-template-columns: 1fr; } }
+.numtable.captop caption { caption-side: top; margin: .8rem 0 .4rem; font-weight: 600; color: var(--ink); }
