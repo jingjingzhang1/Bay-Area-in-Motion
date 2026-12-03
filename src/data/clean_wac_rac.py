@@ -25,18 +25,24 @@ def raw_wac_rac_path(kind, year):
 
 def tract_totals(kind, year):
     """Sum C000 jobs from blocks to 2020 tracts for one file; keep Bay Area tracts only."""
+    totals, _, kept = _tract_totals_with_counts(kind, year)
+    return totals, kept
+
+
+def _tract_totals_with_counts(kind, year):
     geo = "w_geocode" if kind == "wac" else "h_geocode"
     raw = pd.read_csv(
         raw_wac_rac_path(kind, year),
         usecols=[geo, "C000", "CE01", "CE02", "CE03"],
         dtype={geo: str}
     )
+    raw_rows = len(raw)
     raw["tract_geoid"] = raw[geo].str[:11]
     raw = raw[raw["tract_geoid"].str[:5].isin(BAY_AREA_COUNTIES)]
     bands = ["C000", "CE01", "CE02", "CE03"]
     totals = raw.groupby("tract_geoid")[bands].sum()
     totals = totals.rename(columns=lambda c: kind.upper() if c == "C000" else f"{kind.upper()}_{c}")
-    return totals, len(raw)
+    return totals, raw_rows, len(raw)
 
 
 def clean_wac_rac(years, output_path=WAC_RAC_TRACTS):
@@ -46,14 +52,15 @@ def clean_wac_rac(years, output_path=WAC_RAC_TRACTS):
         if not (raw_wac_rac_path("wac", year).exists() and raw_wac_rac_path("rac", year).exists()):
             print(f"MISSING raw WAC/RAC files for {year}")
             continue
-        wac, wac_blocks = tract_totals("wac", year)
-        rac, rac_blocks = tract_totals("rac", year)
+        wac, wac_raw, wac_blocks = _tract_totals_with_counts("wac", year)
+        rac, rac_raw, rac_blocks = _tract_totals_with_counts("rac", year)
         tracts = pd.concat([wac, rac], axis=1).fillna(0).astype(int).reset_index()
         tracts["net_change"] = tracts["WAC"] - tracts["RAC"]
         tracts["year"] = year
         tracts["county_fips"] = tracts["tract_geoid"].str[:5]
         frames.append(tracts)
-        log.append({"year": year, "wac_bay_blocks": wac_blocks, "rac_bay_blocks": rac_blocks,
+        log.append({"year": year, "wac_raw_blocks": wac_raw, "wac_bay_blocks": wac_blocks,
+                    "rac_raw_blocks": rac_raw, "rac_bay_blocks": rac_blocks,
                     "tracts": len(tracts)})
     if not frames:
         return None, pd.DataFrame(log)
@@ -61,6 +68,8 @@ def clean_wac_rac(years, output_path=WAC_RAC_TRACTS):
                "WAC_CE01", "WAC_CE02", "WAC_CE03", "RAC_CE01", "RAC_CE02", "RAC_CE03",
                "year", "county_fips"]
     table = pd.concat(frames, ignore_index=True)[columns]
+    if output_path is None:  # Rebuild only the audit log; preserve the cached tract table.
+        return table, pd.DataFrame(log)
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(output_path, index=False)
     print(f"WAC/RAC: {len(table):,} tract-year rows saved to {Path(output_path).name}")
