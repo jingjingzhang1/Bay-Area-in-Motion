@@ -74,11 +74,11 @@ def main():
     for scenario, (job_cutoff, bedroom_cutoff) in SCENARIOS.items():
         labels = classify(df, job_cutoff, bedroom_cutoff)
 
-        temp = df[["tract_geoid", "year"]].copy()
-        temp["tract_type"] = labels
-        temp["changed_from_baseline"] = labels != baseline
+        scenario_types = df[["tract_geoid", "year"]].copy()
+        scenario_types["tract_type"] = labels
+        scenario_types["changed_from_baseline"] = labels != baseline
 
-        for year, group in temp.groupby("year"):
+        for year, group in scenario_types.groupby("year"):
             total = len(group)
             counts = group["tract_type"].value_counts()
 
