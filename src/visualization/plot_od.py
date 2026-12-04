@@ -5,28 +5,14 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from src.utils.config import PRE_COVID_YEAR
 from src.utils.helpers import tract_number, set_chart_style, add_caption, save_figure
 
 set_chart_style()
 
 
-def finding_title(ax, text, width=62):
-    """Bold, left-aligned title that states the finding."""
+def chart_title(ax, text, width=62):
+    """Bold, left-aligned title that says what the chart shows."""
     ax.set_title(textwrap.fill(text, width), loc="left", fontsize=12, fontweight="bold")
-
-
-def corridor_finding(corr_wide, n):
-    """Title text from the data: largest corridor, and the top-n corridor that fell furthest below 2019."""
-    top = corr_wide.head(n)
-    last = corr_wide.columns.max()
-    name = top.index[0]
-    text = f"{name} is the largest commute between counties, at {int(top.iloc[0][last]):,} workers in {last}"
-    if PRE_COVID_YEAR in top.columns:
-        change = (top[last] / top[PRE_COVID_YEAR] - 1) * 100
-        worst = change.idxmin()
-        text += f"; {worst} is {abs(change[worst]):.0f}% {'below' if change[worst] < 0 else 'above'} its {PRE_COVID_YEAR} level"
-    return text
 
 
 def plot_top_corridors(corr_wide, n=8, name="fig_od_top_corridors_by_year.png"):
@@ -35,7 +21,7 @@ def plot_top_corridors(corr_wide, n=8, name="fig_od_top_corridors_by_year.png"):
     fig, ax = plt.subplots(figsize=(8, 5))
     for corridor, row in corr_wide.head(n).iterrows():
         ax.plot(years, row.values / 1000, marker="o", lw=1.8, label=corridor)
-    finding_title(ax, corridor_finding(corr_wide, n))
+    chart_title(ax, f"The {n} largest county-to-county commuting corridors, {years[0]}\u2013{years[-1]}")
     ax.set_xlabel("Year")
     ax.set_ylabel("Commuters (thousands of jobs)")
     ax.set_xticks(years)
@@ -44,17 +30,6 @@ def plot_top_corridors(corr_wide, n=8, name="fig_od_top_corridors_by_year.png"):
                      f"Scope: the {n} largest corridors; home and work are in two different Bay Area counties, and the direction is home county to work county.\n"
                      "Caveat: LODES places jobs at the employer's address, so remote workers are still counted there, and 2020 is a pandemic year.")
     return save_figure(fig, name)
-
-
-def gain_loss_finding(chg, n, start, end):
-    """Title text from the data: the two counties holding most of the n largest gains and losses."""
-    gains, losses = chg.nlargest(n, "delta_net_jobs"), chg.nsmallest(n, "delta_net_jobs")
-    both = pd.concat([gains, losses])["county_name"].value_counts()
-    first, second = both.index[:2]
-    g = int(gains["county_name"].isin([first, second]).sum())
-    l = int(losses["county_name"].isin([first, second]).sum())
-    return (f"{first} and {second} hold {g} of the {n} largest gains and {l} of the {n} largest losses "
-            f"in net daytime jobs, {start}-{end}")
 
 
 # Approximate area names for the tracts that appear among the largest gains and losses, read
@@ -87,7 +62,7 @@ def plot_tract_gain_loss(chg, start, end, n=10, name="fig_lodes_tract_gain_loss.
     fig, ax = plt.subplots(figsize=(8, 7))
     ax.barh(d["label"], d["delta_net_jobs"] / 1000, color=colors)
     ax.axvline(0, color="black", lw=0.8)
-    finding_title(ax, gain_loss_finding(chg, n, start, end))
+    chart_title(ax, f"Bay Area census tracts with the {n} largest gains and {n} largest losses in net jobs, {start}\u2013{end}")
     ax.set_xlabel(f"Change in net jobs, {start} to {end} (thousands; jobs at work minus jobs at home)")
     ax.set_ylabel("Area (county and census tract number)")
     add_caption(fig, f"Source: LEHD LODES8 WAC and RAC, {start} and {end}. Net jobs = jobs located in the tract (WAC) minus employed residents (RAC).\n"
