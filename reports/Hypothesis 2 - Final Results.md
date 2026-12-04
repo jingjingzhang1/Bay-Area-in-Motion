@@ -15,9 +15,9 @@ The gap is **ACS minus LODES**. A positive number means ACS estimates a larger d
 
 ## Meaning
 
-The share of resident workers reporting that they worked from home rose in all nine Bay Area counties from 2019 to 2023. San Francisco, San Mateo, and Santa Clara are major Bay Area tech and office job centers.
+The share of resident workers reporting that they worked from home rose in all nine Bay Area counties from 2019 to 2023. San Francisco, San Mateo, and Santa Clara are major Bay Area tech and office job centers. [MTC Vital Signs jobs by industry](https://vitalsigns.mtc.ca.gov/indicators/jobs-by-industry)
 
-EXAMPLE: If someone who used to commute from Marin to a San Francisco office starts working from home, ACS can count the worker at their home location while LODES can still record the job at the San Francisco office. That would push **ACS minus LODES down in San Francisco and up in Marin**. [MTC Vital Signs jobs by industry](https://vitalsigns.mtc.ca.gov/indicators/jobs-by-industry)
+If someone who used to commute from Marin to a San Francisco office starts working from home, ACS can count the worker at their home location while LODES can still record the job at the San Francisco office. That would push **ACS minus LODES down in San Francisco and up in Marin**.
 
 **San Francisco shows the clearest pattern.** Its ACS daytime estimate fell from **1,150,041 to 987,724** (−162,317), while its LODES estimate fell from **1,149,236 to 1,091,752** (−57,484). The ACS estimate of workers at San Francisco workplaces fell by **155,381**, while LODES recorded **22,691 fewer primary jobs** at those workplaces. The daytime estimates were nearly equal in 2019. By 2023, ACS was **104,028 below LODES**.
 
@@ -27,7 +27,26 @@ EXAMPLE: If someone who used to commute from Marin to a San Francisco office sta
 
 **Contra Costa, San Joaquin, and the northern counties generally moved toward a higher ACS estimate relative to LODES.** Contra Costa, Marin, and Sonoma moved from negative to positive gaps. Solano’s already positive gap grew, while Napa’s stayed close to its 2019 level. In Contra Costa, Marin, and Solano the ACS daytime estimate rose and the LODES estimate fell. In Sonoma both fell, with LODES falling more. These shifts are consistent with some work moving closer to home, and the county totals leave room for other explanations.
 
-**San Joaquin provides an additional comparison.** Its work-from-home share rose from **4.2% to 9.7%** between 2019 and 2023. Its ACS-minus-LODES gap was positive in both years and widened from **+11,297 to +15,668**. Both daytime estimates increased over this period, with the ACS estimate increasing somewhat more. The reason we added San Joaquin County data even though it's outside the usual 9 counties of the Bay Area is because there's a lot of recent bay area tech workers who moved out to San Joaquin County, and many still work at one of the many tech jobs In Silicon Valley and Peninsula. Thus, since H2 is focused on how changes in remote working (which often has to do with tech industry) and daytime population estimates, it makes sense to include San Joaquin.
+**San Joaquin provides an additional comparison.** Its work-from-home share rose from **4.2% to 9.7%** between 2019 and 2023. Its ACS-minus-LODES gap was positive in both years and widened from **+11,297 to +15,668**. Both daytime estimates increased over this period, with the ACS estimate increasing somewhat more.
+
+According to MTC’s Vital Signs migration indicator, about **15,100 people** moved from the Bay Area to San Joaquin County between 2022 and 2023, more than to any other U.S. county. [MTC Vital Signs migration indicator](https://vitalsigns.mtc.ca.gov/indicators/migration)
+
+According to the project’s LODES commuter table, San Joaquin residents held **81,384 primary jobs** with recorded workplaces in the nine Bay Area counties in 2019 and **92,154** in 2023. Alameda (**38,416**) and Santa Clara (**21,976**) had the largest 2023 counts. The share of these jobs paying more than $3,333 per month rose from **64.0% to 75.5%**. These counts link home and recorded workplace locations. They do not identify tech occupations or show how often workers traveled to those workplaces. [San Joaquin–Bay Area commuter table](https://github.com/jingjingzhang1/Bay-Area-in-Motion/blob/main/outputs/tables/san_joaquin_bay_area_commuters.csv)
+
+| County | Worked from home in 2019 | Worked from home in 2023 | ACS minus LODES in 2019 | ACS minus LODES in 2023 |
+| --- | ---: | ---: | ---: | ---: |
+| San Francisco | 7.4% | 24.4% | +805 | −104,028 |
+| Santa Clara | 4.9% | 16.4% | +10,339 | −27,187 |
+| San Mateo | 6.1% | 18.5% | −13,448 | −8,317 |
+| Alameda | 6.6% | 20.4% | −31,511 | −35,789 |
+| Contra Costa | 7.0% | 17.7% | −20,765 | +1,729 |
+| Marin | 14.0% | 26.3% | −6,469 | +4,655 |
+| Napa | 6.3% | 12.9% | +5,447 | +5,505 |
+| Solano | 4.9% | 11.1% | +467 | +16,199 |
+| Sonoma | 8.1% | 15.1% | −780 | +4,798 |
+| San Joaquin (comparison) | 4.2% | 9.7% | +11,297 | +15,668 |
+
+Across the ten comparison counties, the unweighted Pearson correlation between the 2023 resident work-from-home share and the 2019–2023 change in ACS minus LODES was **−0.32**. Excluding San Francisco, it was **+0.25**. For the original nine Bay Area counties alone, the corresponding correlations are **−0.34** overall and **+0.21** without San Francisco. For this comparison, each year’s gap is expressed as a percentage of that year’s ACS estimate. The work-from-home share describes where workers live, which helps explain why a single regional correlation can miss the distinction between workers’ home counties and their employers’ counties.
 
 ## Caveats
 
