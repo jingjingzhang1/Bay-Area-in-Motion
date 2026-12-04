@@ -185,33 +185,50 @@ def plot_remote_work_by_category(paired, moe=None):
 
 
 def plot_wfh_share_by_category(panel):
+    """Small multiples: one panel per county, its own line in color and every other county in gray.
+
+    Replaces a three-panel version whose largest panel held six overlapping lines.
+    """
     data = categorize_counties(panel)
-    fig, axes = plt.subplots(1, 3, figsize=(14, 6), sharex=True, sharey=True)
-    fig.subplots_adjust(left=0.08, right=0.98, top=0.70, bottom=0.30, wspace=0.17)
+    shares = (data.pivot_table(index="year", columns="county_name", values="work_from_home_pct")
+              .reindex(YEARS))
+    order = [county for category in CATEGORY_ORDER
+             for county in sorted(data.loc[data["category"].eq(category), "county_name"].unique())]
+    fig, axes = plt.subplots(2, 5, figsize=(14, 6.6), sharex=True, sharey=True)
+    fig.subplots_adjust(left=0.07, right=0.98, top=0.76, bottom=0.20, wspace=0.12, hspace=0.42)
     heading(fig, "Working from home jumped after 2019 and stayed higher in every county",
-            "Share of resident workers who mainly worked from home, on one shared scale; counties grouped as in the charts above.")
-    styles = [
-        ("#0072b2", "o"), ("#007d64", "s"), ("#a64200", "^"),
-        ("#99468a", "D"), ("#6753a3", "P"), ("#6b6130", "v"),
-    ]
-    for ax, category in zip(axes, CATEGORY_ORDER):
-        counties = data.loc[data["category"].eq(category)].groupby("county_name")
+            "Share of resident workers who mainly worked from home. Each panel highlights one county; "
+            "the other nine are in gray for comparison.")
+    for ax, county in zip(axes.flat, order):
+        category = COUNTY_CATEGORIES[county]
+        color = CATEGORY_COLORS[category]
         setup_axis(ax, "y")
         ax.axvspan(2019.65, 2020.35, color="#edf1f3", zorder=0)
-        for (county, county_rows), (color, marker) in zip(counties, styles):
-            share = county_rows.set_index("year")["work_from_home_pct"].reindex(YEARS)
-            if county == "San Francisco":
-                color = CATEGORY_COLORS[category]
-            ax.plot(YEARS, share, marker=marker, markersize=4, linewidth=1.9,
-                    color=color, label=county)
-        ax.set_title(CATEGORY_LABELS[category], loc="left", color=CATEGORY_COLORS[category],
-                     weight="bold", fontsize=9.5)
-        ax.legend(loc="upper left", bbox_to_anchor=(0, -0.14), ncol=2,
-                  frameon=False, fontsize=9, labelcolor=INK)
-    axes[0].set(ylabel="Worked from home (% of resident workers)",
-                xticks=YEARS, ylim=(0, None))
-    axes[0].yaxis.set_major_locator(MultipleLocator(5))
-    axes[0].yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
+        for other in order:
+            if other != county:
+                ax.plot(YEARS, shares[other], color="#cfd6db", linewidth=1.1, zorder=1)
+        own = shares[county]
+        ax.plot(YEARS, own, color=color, linewidth=2.4, marker="o", markersize=3.5, zorder=3)
+        last = own.dropna()
+        ax.annotate(f"{last.iloc[-1]:.0f}%", (last.index[-1], last.iloc[-1]), xytext=(4, 0),
+                    textcoords="offset points", va="center", fontsize=8.5, color=color,
+                    weight="bold", annotation_clip=False)
+        ax.set_title(county, loc="left", color=color, weight="bold", fontsize=10.5)
+        ax.set_xticks([2017, 2019, 2021, 2023])
+        ax.tick_params(axis="x", labelsize=8.5)
+    for ax in axes[:, 0]:
+        ax.set_ylabel("Worked from home (%)", color=INK, fontsize=9.5)
+    axes[0, 0].set_ylim(0, 50)
+    axes[0, 0].yaxis.set_major_locator(MultipleLocator(10))
+    axes[0, 0].yaxis.set_major_formatter(PercentFormatter(xmax=100, decimals=0))
+    fig.text(0.07, 0.80, "Panel color = group:", fontsize=9, color=MUTED, va="bottom")
+    x = 0.165
+    for category, short in [("ACS below LODES", "survey below job records"),
+                            ("San Francisco (standalone)", "San Francisco, largest gap"),
+                            ("ACS above LODES", "survey above job records")]:
+        fig.text(x, 0.80, "\u25a0 " + short, fontsize=9, color=CATEGORY_COLORS[category], va="bottom",
+                 weight="bold")
+        x += 0.16
     footer(fig, GAP_NOTE + "\nSource  ACS 1-year B08301. No standard 2020 estimates. Napa is also missing in 2021 and 2022.")
     return save_figure(fig, "fig_acs_wfh_share_by_county_categories.png")
 

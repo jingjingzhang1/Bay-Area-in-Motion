@@ -4,9 +4,9 @@
 
 We compared changes in net jobs (WAC − RAC) across nine Bay Area counties from 2017 to 2023 at three geographic scales: county, city, and census tract.
 
-The median absolute change was 17,478 jobs at the county level, 780 jobs at the city level, and 170 jobs at the tract level.
+The median absolute change was 17,478 jobs at the county level, 780 jobs at the city level, and 170 jobs at the tract level. These raw counts mostly reflect unit size, so the figure normalizes them: each unit's change in net jobs is divided by its 2017 jobs counted from both sides (WAC + RAC). Measured that way, the median absolute change is 1.8% for a county, 3.7% for a city and 5.9% for a tract. No county changed by more than 10%, compared with 9% of cities and 29% of tracts (`outputs/tables/maup_summary.csv`).
 
-The total net-job change was +101,195 at both county and tract levels. The city-level total was +97,470, possibly because the city data does not cover all unincorporated areas. This difference needs further verification.
+The total net-job change was +101,195 at both county and tract levels. The city-level total was +97,470 because the 101 incorporated cities do not include unincorporated areas and census-designated places; blocks outside the cities add the remaining +3,725 (checked with the LODES block-to-place crosswalk).
 
 ## MAUP and Ecological Fallacy
 
