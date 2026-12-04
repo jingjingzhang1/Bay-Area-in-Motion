@@ -33,6 +33,8 @@ All Census sources are public-domain U.S. Government data.
 
 ## Repository structure
 
+For a module-by-module guide with the main functions and where each result appears on the website, see [`src/README.md`](src/README.md).
+
 File names follow one pattern: `clean_*` cleans one dataset, analysis files are named for what they compute, `plot_*` makes charts. Output files start with the dataset or topic (`od_`, `validation_`, `daytime_`, `fig_`).
 
 ```
