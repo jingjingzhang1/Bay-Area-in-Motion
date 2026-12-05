@@ -151,12 +151,16 @@
           <tr><td>Hold each tract's population at its <strong>2023 ACS 5-year</strong> estimate in every year</td><td>Tract population comes only as 5-year averages, and consecutive releases share four of their five years, so year-to-year differences are mostly overlap. Holding it fixed means changes in the tract daytime estimate come from jobs and commuting, which is what we study.</td><td>A different 5-year release for each year. It looks more current but mixes years together; the cost of our choice is that real population change is not in the tract estimates.</td></tr>
           <tr><td><strong>Leave 2020 blank</strong> in all ACS series, with no interpolation</td><td>The Census Bureau did not publish standard 2020 ACS 1-year data because the pandemic disrupted collection. Interpolating would invent a value for the most disrupted year of all.</td><td>The Census Bureau's experimental 2020 estimates, which it says are not comparable with other years, or a straight line from 2019 to 2021.</td></tr>
           <tr><td><strong>Leave Napa 2021&ndash;22 blank</strong></td><td>The ACS did not publish Napa's resident-worker estimates for those years.</td><td>Filling from neighboring years, which would hide a real gap in the data.</td></tr>
-          <tr><td>Use <strong>ACS 1-year</strong> estimates for counties</td><td>We need separate before and after years; 1-year estimates exist for all ten counties because each has more than 65,000 people.</td><td>ACS 5-year estimates: smaller margins of error, but each one blends five years, so 2019 and 2023 would overlap.</td></tr>
+          <tr><td>Use <strong>ACS 1-year</strong> estimates for counties</td><td>We need separate before and after years; 1-year estimates exist for the nine Bay Area counties plus San Joaquin County for the H2 comparison because each has more than 65,000 people.</td><td>ACS 5-year estimates: smaller margins of error, but each one blends five years, so 2019 and 2023 would overlap.</td></tr>
           <tr><td>Flag tracts with <strong>fewer than 500 residents</strong> and leave them out of per-resident ratios</td><td>A ratio with a tiny denominator swings wildly with a few jobs.</td><td>Keeping them, which puts a handful of near-empty tracts at the top of every ranking.</td></tr>
         </tbody>
       </table>
       </div>
-      <!-- CK2b (Chiahao): add why census tracts (plus city and county) and the WAC/RAC ratio, with alternatives. -->
+      <h3>Why these geographic scales and measures?</h3>
+
+<p>We use census tracts as our main geographic unit because they reveal neighborhood-level differences that may be hidden in larger areas. Census blocks provide more detail, but small job counts can make local patterns harder to interpret. We also examine cities and counties to understand municipal and regional patterns and to evaluate how geographic scale affects our findings (MAUP).</p>
+
+<p>We use the WAC/RAC ratio because it compares workplace jobs with jobs held by residents while accounting for differences in the size of employment totals across tracts. An alternative measure is net jobs (WAC minus RAC), which shows the absolute employment surplus or deficit but can be influenced by the size of each area. We use both measures because they answer different questions. Ratios should also be interpreted carefully when resident job counts are small.</p>
     </section>
 
     <section id="job-centers">
@@ -199,6 +203,16 @@
   </figure>
 
       <h3>Commuting between counties and how concentrated jobs are</h3>
+
+<figure>
+  <img src="figures/fig_od_top_corridors_by_year.png"
+       alt="Trends in the eight largest cross-county commuting corridors from 2017 to 2023."
+       loading="lazy">
+  <figcaption>Major cross-county commuting corridors, 2017–2023. Source: LEHD LODES8 origin-destination data.</figcaption>
+</figure>
+
+<p><strong>How did the major commuting corridors change?</strong> Alameda to Santa Clara was the largest cross-county corridor in 2023, with 115,353 recorded job connections, an increase of 7.5% from 2019. In contrast, Alameda to San Francisco declined by 8.6%, San Mateo to San Francisco declined by 10.3%, and Contra Costa to San Francisco declined by 4.6%. Contra Costa to Alameda remained relatively stable (+0.5%). Santa Clara to San Francisco was an exception, increasing by 21.9% between 2019 and 2023. These results suggest that regional employment connections changed unevenly after 2019. This may inform future transportation planning, although LODES records workplace locations rather than actual daily trips.</p>
+
 
       <figure>
         <img src="figures/fig_inbound_outbound_by_county.png" alt="Nine small line charts, one per county, of workers commuting in from and out to other Bay Area counties, 2017 to 2023. San Francisco has by far the largest inbound line; Contra Costa, Solano and Alameda send out more workers than they take in." width="1920" height="1680" loading="lazy">
@@ -421,6 +435,7 @@
         <img src="figures/fig_ck3_maup_scale_comparison.png" alt="Strip chart of each unit's change in net jobs from 2017 to 2023 as a percent of its size, in three rows: 9 counties clustered near zero, 101 cities spread wider and 1,765 tracts spread widest." width="2000" height="1120" loading="lazy">
         <figcaption><strong>Measured against their own size, smaller units change more.</strong> Each dot is one county, city or tract; its position is the change in net jobs from 2017 to 2023 as a percent of the unit's 2017 jobs (jobs located there plus jobs held by its residents), so units of different size can be compared. The typical (median) change is 1.8% for a county, 3.7% for a city and 5.9% for a tract. No county moved more than 10%, but 9% of cities and 29% of tracts did. Big local shifts cancel out when they are added into larger areas. The region's total is the same at every scale: counties and tracts both add up to +101,195; the 101 incorporated cities add up to +97,470 and the areas outside any city to the remaining +3,725. Source: LEHD LODES8 WAC and RAC; table: outputs/tables/maup_scale_comparison.csv.</figcaption>
       </figure>
+    <p><strong>A concrete example: San Francisco.</strong> San Francisco County gained 39,159 net jobs between 2017 and 2023, while one tract in Mission / SoMa West lost approximately 40,000 net jobs. However, gains in Inner Sunset in 2021 and Civic Center in 2023 suggest that much of this loss may reflect changes in reported employer addresses. At the county level, these offsetting tract changes largely cancel out. This shows how geographic aggregation can hide large local changes without necessarily indicating actual job losses or relocation.</p>
       <div class="caveat">
         <p><strong>Ecological fallacy.</strong> A tract gaining jobs does not mean every resident living there has more job opportunities. We use all three scales because each answers a different question. <strong>Follow-up:</strong> would the pattern hold with a different zoning of the same area, for example equal-sized hexagons instead of tracts?</p>
       </div>
