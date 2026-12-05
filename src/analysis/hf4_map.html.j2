@@ -33,6 +33,8 @@ main {height:100%;display:grid;grid-template-rows:auto 1fr auto auto}
 header,footer,.toolbar {padding:9px clamp(12px,3vw,44px)}
 header h1 {font:600 clamp(19px,2.2vw,34px)/1.15 Georgia,serif;margin:3px 0}
 header p,footer p {margin:2px 0}.stage {position:relative;min-height:280px}
+/* Fit the map to its grid row so Folium viewport sizing cannot cover the controls. */
+.stage > #map_hf4 {width:100%;height:100%}
 .leaflet-container {background:#e9f1f3!important}
 .key {position:absolute;z-index:500;bottom:12px;right:12px;background:white;padding:10px 13px;border-radius:5px;box-shadow:0 1px 6px #0003;font-size:12px}
 .key summary {font-weight:700;cursor:pointer}.row {display:flex;align-items:center;gap:8px;margin-top:3px}
