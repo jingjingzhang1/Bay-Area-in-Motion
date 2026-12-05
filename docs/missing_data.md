@@ -98,7 +98,7 @@ For H2, the published share can understate how many workers did *any* work from 
 
 ## Limitations and Interpretation
 
-These five issues do not all represent the same kind of missingness. Some observations were never published, some geographic units are not applicable to residential analysis, and others are available but statistically unreliable.
+The five measurable gaps and the three coverage and location limits above affect the analysis in different ways. Some observations were never published, some geographic units are not applicable to residential analysis, and others are available but statistically unreliable.
 
 Our approach is to preserve valid observations, identify limitations explicitly, and avoid treating missing values as zeros. We do not use interpolation to create unavailable ACS observations. We also avoid claiming that missingness has a known positive or negative effect when the available evidence cannot establish its direction.
 
