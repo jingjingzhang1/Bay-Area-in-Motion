@@ -34,3 +34,8 @@ Who did what for the midterm checkpoint (through November 2, 2026). File paths p
 - Built the shared map water layer and `add_water()` helper (`src/data/clean_water.py`, `src/visualization/maps.py`)
 - County daytime population trend chart, LODES-based vs ACS-only (`plot_county_daytime_trend` in `src/visualization/plot_acs.py`)
 - Report: Research Question and Plan to Finish
+- **H3:** Compared net jobs across three monthly earnings bands and made three charts showing regional trends and county differences.
+- **HF4:** Built the animated tract-level job balance map for 2017–2023 and fixed the layout so the playback controls and year slider stay visible.
+- **Improve #5:** Explained how missing jobs, employer addresses and hybrid work affect the estimates in the missing-data guide and the website’s Limits section.
+- **HF6:** Ran the project from a fresh clone, corrected the WAC/RAC row-count logs and checked all seven years against the source files.
+- **HF7:** Designed the one-page exhibition handout and revised it after mentor feedback to feature the project map and H2 and H3 charts.
