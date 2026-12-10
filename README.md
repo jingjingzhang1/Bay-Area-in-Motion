@@ -1,6 +1,10 @@
 # Bay Area in Motion: Mapping Daytime Population Changes, 2017–2023
 
-CP 101 (UC Berkeley, Fall 2026) final project, Track B, MTC Mentor: Kaya Tollas
+CP 101 (UC Berkeley, Fall 2026) final project, **Group 4**, **Track B**, MTC Mentor: Kaya Tollas
+
+**Project website (GitHub Pages):** https://jingjingzhang1.github.io/Bay-Area-in-Motion/
+**Repository:** https://github.com/jingjingzhang1/Bay-Area-in-Motion
+**Run everything:** `python main.py` from the project root (see "How to run")
 
 **Team "404: Static Not Found":** Hanzhen Yu, Jingjing Zhang, Happy Feng, Chiahao Ku
 
@@ -39,8 +43,9 @@ File names follow one pattern: `clean_*` cleans one dataset, analysis files are 
 
 ```
 .
+├── main.py                             # ONE entry point (calls src/main.py): clean -> analyze -> figures
 ├── src/
-│   ├── main.py                         # ONE entry point: clean -> analyze -> figures
+│   ├── main.py                         # the pipeline: clean -> analyze -> figures
 │   ├── data/                           # loading and cleaning
 │   │   ├── load_data.py                # readers for cleaned files (IDs kept as text)
 │   │   ├── clean_od.py                 # LODES crosswalk + OD files, row log
@@ -117,17 +122,19 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt    # or: conda env create -f environment.yml
 
-python -m src.main                 # everything: clean -> analyze -> figures
+python main.py                     # everything: clean -> analyze -> figures
 ```
 
-Run one step at a time:
+`python main.py` and `python -m src.main` run the same pipeline. The first run needs an internet connection to download the TIGER/Line 2020 boundaries into `data/raw/tiger/` (about 100 MB) unless the processed TIGER files are already in `data/processed/`.
+
+Run one step at a time (replace `python main.py` with `python -m src.main` if you prefer):
 
 ```bash
-python -m src.main clean           # all data cleaning
-python -m src.main analyze         # tables only
-python -m src.main figures         # tables + charts
-python -m src.main clean --extras  # also the map water layer and city / block-group ACS coverage
-python -m src.main clean --force-refresh   # download Census API tables again
+python main.py clean               # all data cleaning
+python main.py analyze             # tables only
+python main.py figures             # tables + charts
+python main.py clean --extras      # also the map water layer and city / block-group ACS coverage
+python main.py clean --force-refresh   # download Census API tables again
 ```
 
 Steps whose output already exists are skipped, so re-running is safe. A missing input prints `MISSING ...` and the run continues with the rest. The first OD run takes several minutes because the raw files hold about 14 million rows per year.
